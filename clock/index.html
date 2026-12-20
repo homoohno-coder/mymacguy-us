@@ -364,6 +364,25 @@ body.paper.night .card .hinge{background:#252525;box-shadow:none}
 body.paper.night .colon{color:#888}
 body.paper[data-clock-color]:not([data-clock-color="auto"]) .card{color:var(--clock-ink)}
 body.paper.black .card,body.paper.black .card .top,body.paper.black .card .bottom{background:#000;border-color:#101010}
+
+/* A compact settings panel, not a horizontally scrolling toolbar. */
+.controls{display:block;width:420px;max-width:92vw;max-height:85vh;padding:12px;white-space:normal;overflow-y:auto;overflow-x:hidden;box-shadow:0 12px 40px rgba(0,0,0,.2);border-radius:16px}
+.controls.hidden{visibility:hidden}
+.settings-head,.settings-foot{display:-webkit-flex;display:flex;align-items:center;-webkit-align-items:center;justify-content:space-between;-webkit-justify-content:space-between}
+.settings-head{padding:0 4px 8px;border-bottom:1px solid rgba(128,128,128,.2)}
+.settings-head strong{font-size:16px;font-weight:600}
+.settings-head button{padding:0 10px;min-height:32px}
+.settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px 0}
+.setting{display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;min-width:0;gap:4px}
+.setting>span{font-size:11px;opacity:.74;font-weight:600;padding:0 4px}
+.setting>button,.setting>select{width:100%;max-width:none;min-height:36px;padding:0 8px;border:1px solid rgba(128,128,128,.26);border-radius:8px;font-size:13px;text-align:left}
+.setting>select{text-overflow:ellipsis}
+.settings-wide{grid-column:1/-1;display:none}
+#volume{width:100%;margin:0;min-height:30px}
+.settings-foot{border-top:1px solid rgba(128,128,128,.2);padding-top:8px}
+.settings-foot button{width:100%;text-align:center;border:1px solid rgba(128,128,128,.26)}
+@supports not (display:grid){.settings-grid{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap}.setting{width:48%;margin:4px 1%}.settings-wide{width:98%}}
+@media(max-height:500px){.controls{top:6px;max-height:90vh;padding:8px}.settings-grid{gap:6px;padding:6px 0}.setting>button,.setting>select{min-height:32px}}
 </style>
 </head>
 <body class="classic">
@@ -375,7 +394,18 @@ body.paper.black .card,body.paper.black .card .top,body.paper.black .card .botto
 <div class="date"><div class="weekday" id="weekday"></div><div class="full-date" id="fullDate"></div></div>
 </main>
 <nav class="controls" id="controls" aria-label="Clock settings">
-<button data-face="classic" class="active">Classic</button><button data-face="station">Railway</button><button data-face="flip">Flip</button><button data-face="paper">Paper</button><button data-face="mechanical">Mechanical</button><span class="sep"></span><button id="theme">Auto</button><button id="format">24h</button><button id="sound">Noise: off</button><button id="train">Train: off</button><input id="volume" class="hidden" type="range" min="0" max="100" value="25" aria-label="Sound volume"><select id="clockColor" aria-label="Clock color"><option value="auto">Color: Auto</option><option value="silver">Silver</option><option value="amber">Amber</option><option value="blue">Ice blue</option><option value="mint">Mint</option><option value="rose">Rose</option></select><button id="digitStyle" aria-label="Change digit style">Modern</button><button id="full">Full screen</button>
+<div class="settings-head"><strong>Clock settings</strong><button id="doneSettings" aria-label="Close settings">Done</button></div>
+<div class="settings-grid">
+<label class="setting"><span>Clock face</span><select id="faceSelect" aria-label="Clock face"><option value="mechanical">Landscape</option><option value="paper">Paper Flip</option><option value="flip">Classic Flip</option><option value="classic">Analog</option><option value="station">Railway</option></select></label>
+<label class="setting"><span>Time zone</span><select id="zoneSelect" aria-label="Time zone"><option value="local">Device local time</option></select></label>
+<div class="setting"><span>Display</span><button id="theme">Auto</button></div>
+<div class="setting"><span>Time format</span><button id="format">24h</button></div>
+<label class="setting"><span>Clock color</span><select id="clockColor" aria-label="Clock color"><option value="auto">Auto</option><option value="silver">Silver</option><option value="amber">Amber</option><option value="blue">Ice blue</option><option value="mint">Mint</option><option value="rose">Rose</option></select></label>
+<div class="setting"><span>Digits</span><button id="digitStyle" aria-label="Change digit style">Modern</button></div>
+<div class="setting"><span>Ambient noise</span><button id="sound">Noise: off</button></div>
+<div class="setting"><span>Distant train</span><button id="train">Train: off</button></div>
+<div class="setting settings-wide" id="volumeSetting"><span>Volume</span><input id="volume" class="hidden" type="range" min="0" max="100" value="25" aria-label="Sound volume"></div>
+</div><div class="settings-foot"><button id="full">Full screen</button></div>
 </nav>
 <div class="hint" id="hint">Tap to show controls · swipe to change clock</div>
 <script>
@@ -391,10 +421,28 @@ var digitStyle=get('digit-style','modern');if(digitStyle!=='segmented')digitStyl
 function syncDigitStyle(){root.setAttribute('data-digit-style',digitStyle);document.getElementById('digitStyle').textContent=digitStyle==='modern'?'Modern':'Segmented';}
 function colors(d){var p=palette[colorChoice];return p?(isNight(d)?[p[2],p[2]]:[p[0],p[1]]):null;}
 function syncColor(d){var p=colors(d);root.setAttribute('data-clock-color',colorChoice);if(p&&root.style.setProperty){root.style.setProperty('--clock-ink',p[0]);root.style.setProperty('--clock-light',p[1]);}}
+var faceSelect=document.getElementById('faceSelect'),zoneSelect=document.getElementById('zoneSelect'),zoneChoice=get('time-zone','local'),zoneFormatter=null,zoneCacheSecond=-1,zoneCacheDate=null;
+var commonZones=['Pacific/Honolulu','America/Anchorage','America/Los_Angeles','America/Phoenix','America/Denver','America/Chicago','America/New_York','America/Toronto','America/Vancouver','America/Mexico_City','America/Sao_Paulo','America/Argentina/Buenos_Aires','Europe/London','Europe/Paris','Europe/Berlin','Europe/Rome','Europe/Madrid','Europe/Istanbul','Europe/Moscow','Africa/Cairo','Africa/Johannesburg','Asia/Jerusalem','Asia/Dubai','Asia/Tehran','Asia/Kabul','Asia/Karachi','Asia/Kolkata','Asia/Dhaka','Asia/Bangkok','Asia/Singapore','Asia/Hong_Kong','Asia/Shanghai','Asia/Tokyo','Asia/Seoul','Australia/Perth','Australia/Sydney','Pacific/Auckland','UTC'];
+function makeZoneFormatter(z){try{return new Intl.DateTimeFormat('en-US',{timeZone:z,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});}catch(e){return null;}}
+function addZone(z,group){if(!makeZoneFormatter(z))return;var opt=document.createElement('option');opt.value=z;opt.textContent=z.replace(/_/g,' ').replace(/\//g,' / ');group.appendChild(opt);}
+function fillZones(){var common=document.createElement('optgroup');common.label='Popular time zones';for(var i=0;i<commonZones.length;i++)addZone(commonZones[i],common);zoneSelect.appendChild(common);if(typeof Intl!=='undefined'&&Intl.supportedValuesOf){try{var all=Intl.supportedValuesOf('timeZone'),group=document.createElement('optgroup');group.label='All time zones';for(var j=0;j<all.length;j++)if(commonZones.indexOf(all[j])<0)addZone(all[j],group);zoneSelect.appendChild(group);}catch(e){}}if(zoneChoice!=='local'&&!zoneSelect.querySelector('option[value="'+zoneChoice.replace(/["\\]/g,'')+'"]'))addZone(zoneChoice,zoneSelect);}
+function applyZone(zone){zoneFormatter=zone==='local'?null:makeZoneFormatter(zone);zoneChoice=zoneFormatter?zone:'local';zoneSelect.value=zoneChoice;zoneCacheSecond=-1;zoneCacheDate=null;}
+function clockNow(){
+ var real=new Date();if(!zoneFormatter)return real;
+ var second=Math.floor(real.getTime()/1000);if(zoneCacheSecond!==second||!zoneCacheDate){
+  try{var p={},parts=zoneFormatter.formatToParts?zoneFormatter.formatToParts(real):null;
+  if(parts){for(var i=0;i<parts.length;i++)p[parts[i].type]=parts[i].value;}
+  else{var m=zoneFormatter.format(real).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})\D+(\d{1,2}):(\d{2}):(\d{2})/);if(!m)return real;p={month:m[1],day:m[2],year:m[3],hour:m[4],minute:m[5],second:m[6]};}
+  zoneCacheDate=new Date(Date.UTC(+p.year,+p.month-1,+p.day,(+p.hour)%24,+p.minute,+p.second));if(isNaN(zoneCacheDate.getTime()))return real;zoneCacheSecond=second;
+  }catch(e){return real;}
+ }
+ var z=zoneCacheDate;return {getFullYear:function(){return z.getUTCFullYear();},getMonth:function(){return z.getUTCMonth();},getDate:function(){return z.getUTCDate();},getDay:function(){return z.getUTCDay();},getHours:function(){return z.getUTCHours();},getMinutes:function(){return z.getUTCMinutes();},getSeconds:function(){return z.getUTCSeconds();},getMilliseconds:function(){return real.getMilliseconds();}};
+}
+fillZones();applyZone(zoneChoice);
 function pad(n){return n<10?'0'+n:String(n);}
 function isNight(d){return theme==='night'||theme==='black'||(theme==='auto'&&(d.getHours()<6||d.getHours()>=19));}
 function clockClass(d){return (face==='paper'?'paper flip':face)+(isNight(d)?' night':'')+(theme==='black'?' black':'');}
-function setAppearance(d){var night=isNight(d);root.className=clockClass(d);syncColor(d);syncDigitStyle();document.querySelector('meta[name=theme-color]').setAttribute('content',night?'#000000':'#f3f0e9');document.getElementById('theme').textContent=theme==='auto'?'Auto':theme==='day'?'Day':theme==='night'?'Night':'Black';document.getElementById('format').textContent=format+'h';var bs=controls.querySelectorAll('[data-face]');for(var i=0;i<bs.length;i++)bs[i].className=bs[i].getAttribute('data-face')===face?'active':'';}
+function setAppearance(d){var night=isNight(d);root.className=clockClass(d);syncColor(d);syncDigitStyle();document.querySelector('meta[name=theme-color]').setAttribute('content',night?'#000000':'#f3f0e9');document.getElementById('theme').textContent=theme==='auto'?'Auto':theme==='day'?'Day':theme==='night'?'Night':'Black';document.getElementById('format').textContent=format+'h';faceSelect.value=face;}
 var lastDialSize=0,lastDialRatio=0;function resize(){var r=wrap.getBoundingClientRect();if(!r.width||!r.height)return;var size=Math.min(r.width,r.height),ratio=Math.min(window.devicePixelRatio||1,2);if(size===lastDialSize&&ratio===lastDialRatio)return;lastDialSize=size;lastDialRatio=ratio;dial.style.width=size+'px';dial.style.height=size+'px';W=H=Math.round(size*ratio);dial.width=W;dial.height=H;}
 function line(x1,y1,x2,y2,width,color){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke();}
 function circ(x,y,r,c){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=c;ctx.fill();}
@@ -447,12 +495,12 @@ var lastModernSize='';
 function fitModern(){var key=window.innerWidth+'x'+window.innerHeight+'|'+digitStyle;if(key===lastModernSize)return;var sec=document.getElementById('mechSeconds');if(!sec||!sec.secondCards||!mechCards[0].el.offsetHeight)return;lastModernSize=key;var all=mechCards.concat(sec.secondCards);for(var i=0;i<all.length;i++){var e=all[i].el;e.style.fontSize=Math.min(e.offsetHeight*.96,e.offsetWidth*(i<2?.65:1.2))+'px';}}
 function updateMechanical(d){fitModern();var h=d.getHours(),display=format==='12'?(h%12||12):h,hour=pad(display),minute=pad(d.getMinutes());mechPair(mechCards[0],hour,lastTime!=='');mechPair(mechCards[1],minute,lastTime!=='');lastTime=hour+minute;var sec=d.getSeconds(),small=(format==='12'?(h>=12?'PM':'AM'):''),sub=document.getElementById('mechSubtime');if(sub.textContent!==small)sub.textContent=small;stackSeconds(document.getElementById('mechSeconds'),sec,'mech-colon');document.getElementById('mechanicalClock').setAttribute('aria-label',hour+':'+minute+(format==='12'?(h>=12?' PM':' AM'):''));}
 
-function update(){var d=new Date(),k=d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate(),night=isNight(d);if(root.className!==clockClass(d))setAppearance(d);if(k!==lastDate){document.getElementById('weekday').textContent=days[d.getDay()];document.getElementById('fullDate').textContent=months[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear();var md=document.getElementById('mechDate');md.textContent=pad(d.getMonth()+1)+'/'+pad(d.getDate());md.setAttribute('aria-label',days[d.getDay()]+', '+months[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear());lastDate=k;}if(face==='flip'||face==='paper')updateFlip(d);else if(face==='mechanical')updateMechanical(d);else {resize();draw(d);}}
-function switchFace(f){face=f;lastTime='';save('face',f);setAppearance(new Date());resize();update();paintScene();}
+function update(){var d=clockNow(),k=d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate(),night=isNight(d);if(root.className!==clockClass(d))setAppearance(d);if(k!==lastDate){document.getElementById('weekday').textContent=days[d.getDay()];document.getElementById('fullDate').textContent=months[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear();var md=document.getElementById('mechDate');md.textContent=pad(d.getMonth()+1)+'/'+pad(d.getDate());md.setAttribute('aria-label',days[d.getDay()]+', '+months[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear());lastDate=k;}if(face==='flip'||face==='paper')updateFlip(d);else if(face==='mechanical')updateMechanical(d);else {resize();draw(d);}}
+function switchFace(f){face=f;lastTime='';save('face',f);setAppearance(clockNow());resize();update();paintScene();}
 function inFullscreen(){return !!(document.fullscreenElement||document.webkitFullscreenElement||document.webkitCurrentFullScreenElement);}
 function syncFull(hidden){document.getElementById('full').textContent=inFullscreen()?'Exit full screen':'Full screen';}
 function hideMenu(){controls.className='controls hidden';hint.className='hint hidden';syncFull(true);}
-function show(){controls.className='controls';hint.className='hint';syncFull(false);clearTimeout(hiddenTimer);hiddenTimer=setTimeout(hideMenu,3500);}
+function show(){controls.className='controls';hint.className='hint';syncFull(false);clearTimeout(hiddenTimer);hiddenTimer=setTimeout(hideMenu,6500);}
 function requestWake(){if(navigator.wakeLock&&navigator.wakeLock.request&&document.visibilityState==='visible'&&(!wake||wake.released)){navigator.wakeLock.request('screen').then(function(w){wake=w;}).catch(function(){});}}
 function full(){var el=document.documentElement,fn=el.requestFullscreen||el.webkitRequestFullscreen||el.webkitRequestFullScreen;if(inFullscreen()){var exit=document.exitFullscreen||document.webkitExitFullscreen;if(exit)exit.call(document);}else if(fn){try{var r=fn.call(el);if(r&&r.catch)r.catch(function(){});}catch(e){}}else{hint.textContent='Safari: Share → Add to Home Screen · Auto-Lock → Never';show();}requestWake();}
 
@@ -465,7 +513,7 @@ function sceneAt(d){if(theme==='black')return '';if(theme==='night')return 'moon
 function setScene(k){
  if(!k||k===currentScene||loadingScene===k)return;
  loadingScene=k;var image=sceneCache[k];
- function use(){if(sceneAt(new Date())!==k||face!=='mechanical'){if(loadingScene===k)loadingScene='';return;}previousPhoto=currentPhoto;currentPhoto=image;currentScene=k;loadingScene='';transitionStart=Date.now();}
+ function use(){if(sceneAt(clockNow())!==k||face!=='mechanical'){if(loadingScene===k)loadingScene='';return;}previousPhoto=currentPhoto;currentPhoto=image;currentScene=k;loadingScene='';transitionStart=Date.now();}
  if(image&&image.complete&&image.naturalWidth){use();return;}
  image=new Image();sceneCache[k]=image;image.onload=use;image.onerror=function(){if(loadingScene===k)loadingScene='';};image.src=sceneAssets[k];
 }
@@ -481,7 +529,7 @@ function renderPhoto(img,time,animate){
 }
 function paintScene(){
  if(face!=='mechanical'||theme==='black'||document.hidden)return;
- var k=sceneAt(new Date());setScene(k);if(!currentPhoto)return;
+ var k=sceneAt(clockNow());setScene(k);if(!currentPhoto)return;
  resizeScene();var time=reducedMotion?0:(Date.now()-sceneStart)/1000,progress=reducedMotion?1:Math.min(1,(Date.now()-transitionStart)/2200);
  sc.globalAlpha=1;
  if(previousPhoto&&progress<1){renderPhoto(previousPhoto,time,false);sc.globalAlpha=progress;renderPhoto(currentPhoto,time,false);sc.globalAlpha=1;}
@@ -501,17 +549,20 @@ function trainPass(){if(!trainOn||!initAudio())return;var now=audio.currentTime,
  for(var call=0;call<2;call++){var at=now+3+call*2.5,dur=1.5;for(var j=0;j<2;j++){var tone=audio.createOscillator(),eg=audio.createGain();tone.type='sine';tone.frequency.value=j===0?168:223;eg.gain.setValueAtTime(0,at);eg.gain.linearRampToValueAtTime(j===0?.045:.026,at+.35);eg.gain.linearRampToValueAtTime(0,at+dur);tone.connect(eg);eg.connect(trainGain);tone.start(at);tone.stop(at+dur+.02);}}
 }
 function scheduleTrain(first){clearTimeout(trainTimer);if(!trainOn)return;trainTimer=setTimeout(function(){if(trainOn){trainPass();scheduleTrain(false);}},first?2500:180000+Math.random()*180000);}
-function syncSoundControls(){document.getElementById('sound').textContent='Noise: '+noiseMode;document.getElementById('train').textContent='Train: '+(trainOn?'on':'off');volume.className=noiseMode!=='off'||trainOn?'':'hidden';}
+function syncSoundControls(){document.getElementById('sound').textContent='Noise: '+noiseMode;document.getElementById('train').textContent='Train: '+(trainOn?'on':'off');volume.className=noiseMode!=='off'||trainOn?'':'hidden';document.getElementById('volumeSetting').style.display=noiseMode!=='off'||trainOn?'flex':'none';}
 function toggleNoise(){if(!initAudio()){hint.textContent='Audio is unavailable on this browser';return;}noiseMode=noiseMode==='off'?'white':noiseMode==='white'?'grey':'off';startNoise();syncSoundControls();}
 function toggleTrain(){if(!initAudio()){hint.textContent='Audio is unavailable on this browser';return;}trainOn=!trainOn;trainGain.gain.value=trainOn?1:0;scheduleTrain(trainOn);syncSoundControls();}
-volume.addEventListener('input',function(){save('sound-volume',volume.value);if(masterGain)masterGain.gain.value=Number(volume.value)/100*.16;});
+volume.addEventListener('input',function(){save('sound-volume',volume.value);if(masterGain)masterGain.gain.value=Number(volume.value)/100*.16;show();});
 
 colorSelect.addEventListener('focus',function(){clearTimeout(hiddenTimer);});
 colorSelect.addEventListener('blur',show);
-colorSelect.addEventListener('change',function(){colorChoice=colorSelect.value;save('clock-color',colorChoice);syncColor(new Date());update();colorSelect.blur();show();});
+colorSelect.addEventListener('change',function(){colorChoice=colorSelect.value;save('clock-color',colorChoice);syncColor(clockNow());update();colorSelect.blur();show();});
 document.addEventListener('fullscreenchange',show);document.addEventListener('webkitfullscreenchange',show);
-setupFlaps();setupMechanical();setAppearance(new Date());resize();update();show();requestWake();
-controls.addEventListener('click',function(e){e.stopPropagation();var f=e.target.getAttribute('data-face');if(f)switchFace(f);else if(e.target.id==='theme'){theme=theme==='auto'?'day':theme==='day'?'night':theme==='night'?'black':'auto';save('theme',theme);setAppearance(new Date());update();}else if(e.target.id==='format'){format=format==='12'?'24':'12';save('clock-format-v2',format);lastTime='';setAppearance(new Date());update();}else if(e.target.id==='digitStyle'){digitStyle=digitStyle==='modern'?'segmented':'modern';save('digit-style',digitStyle);syncDigitStyle();lastModernSize='';update();}else if(e.target.id==='sound')toggleNoise();else if(e.target.id==='train')toggleTrain();else if(e.target.id==='full')full();if(e.target===colorSelect){clearTimeout(hiddenTimer);}else show();requestWake();});
+faceSelect.addEventListener('change',function(){switchFace(faceSelect.value);faceSelect.blur();show();});
+zoneSelect.addEventListener('change',function(){applyZone(zoneSelect.value);save('time-zone',zoneChoice);lastTime='';lastDate='';setAppearance(clockNow());update();paintScene();zoneSelect.blur();show();});
+[faceSelect,zoneSelect].forEach(function(s){s.addEventListener('focus',function(){clearTimeout(hiddenTimer);});s.addEventListener('blur',show);});
+setupFlaps();setupMechanical();syncSoundControls();setAppearance(clockNow());resize();update();show();requestWake();
+controls.addEventListener('click',function(e){e.stopPropagation();if(e.target.id==='doneSettings'){clearTimeout(hiddenTimer);hideMenu();return;}else if(e.target.id==='theme'){theme=theme==='auto'?'day':theme==='day'?'night':theme==='night'?'black':'auto';save('theme',theme);setAppearance(clockNow());update();}else if(e.target.id==='format'){format=format==='12'?'24':'12';save('clock-format-v2',format);lastTime='';setAppearance(clockNow());update();}else if(e.target.id==='digitStyle'){digitStyle=digitStyle==='modern'?'segmented':'modern';save('digit-style',digitStyle);syncDigitStyle();lastModernSize='';update();}else if(e.target.id==='sound')toggleNoise();else if(e.target.id==='train')toggleTrain();else if(e.target.id==='full')full();if(e.target.tagName==='SELECT'||e.target.id==='volume'){clearTimeout(hiddenTimer);}else show();requestWake();});
 document.getElementById('clock').addEventListener('click',function(){show();requestWake();});
 document.getElementById('clock').addEventListener('touchstart',function(e){touchX=e.changedTouches[0].clientX;touchY=e.changedTouches[0].clientY;},false);
 document.getElementById('clock').addEventListener('touchend',function(e){var dx=e.changedTouches[0].clientX-touchX,dy=e.changedTouches[0].clientY-touchY;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){var fs=['classic','station','flip','paper','mechanical'];switchFace(fs[(fs.indexOf(face)+(dx<0?1:fs.length-1))%fs.length]);show();}requestWake();},false);
