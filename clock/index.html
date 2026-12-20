@@ -147,6 +147,16 @@ body.mechanical:not(.night) .date,body.mechanical:not(.night) .mech-subtime{colo
  .mechanical .weekday{font-size:5.5vh}.mechanical .full-date{font-size:3.8vh}
 }
 
+
+/* Local-time landscape states; Black is the original pure-black sleep display. */
+body.mechanical.night:not(.black) #scenery{display:block;opacity:.55}
+body.mechanical.black #scenery{display:none}
+body.mechanical.black{background:#000}
+body.mechanical.night:not(.black){background:#000}
+body.mechanical.night:not(.black) .date,body.mechanical.night:not(.black) .mech-subtime{color:#929292;text-shadow:0 2px 7px #000}
+body.mechanical.night:not(.black) .full-date{color:#888}
+#scenery{transition:opacity 1.3s ease}
+
 </style>
 </head>
 <body class="classic">
@@ -170,8 +180,9 @@ function get(k,f){try{return localStorage.getItem('deskclock-'+k)||f;}catch(e){r
 function save(k,v){try{localStorage.setItem('deskclock-'+k,v);}catch(e){}}
 face=get('face','mechanical');theme=get('theme','auto');format=get('format','12');if(['classic','station','flip','mechanical'].indexOf(face)<0)face='mechanical';var requestedFace=(location.search.match(/[?&]face=(classic|station|flip|mechanical)(?:&|$)/)||[])[1];if(requestedFace){face=requestedFace;save('face',face);}
 function pad(n){return n<10?'0'+n:String(n);}
-function isNight(d){return theme==='night'||(theme==='auto'&&(d.getHours()<7||d.getHours()>=19));}
-function setAppearance(d){var night=isNight(d);root.className=face+(night?' night':'');document.querySelector('meta[name=theme-color]').setAttribute('content',night?'#000000':'#f3f0e9');document.getElementById('theme').textContent=theme==='auto'?'Auto':theme==='day'?'Day':'Night';document.getElementById('format').textContent=format+'h';var bs=controls.querySelectorAll('[data-face]');for(var i=0;i<bs.length;i++)bs[i].className=bs[i].getAttribute('data-face')===face?'active':'';}
+function isNight(d){return theme==='night'||theme==='black'||(theme==='auto'&&(d.getHours()<6||d.getHours()>=19));}
+function clockClass(d){return face+(isNight(d)?' night':'')+(theme==='black'?' black':'');}
+function setAppearance(d){var night=isNight(d);root.className=clockClass(d);document.querySelector('meta[name=theme-color]').setAttribute('content',night?'#000000':'#f3f0e9');document.getElementById('theme').textContent=theme==='auto'?'Auto':theme==='day'?'Day':theme==='night'?'Night':'Black';document.getElementById('format').textContent=format+'h';var bs=controls.querySelectorAll('[data-face]');for(var i=0;i<bs.length;i++)bs[i].className=bs[i].getAttribute('data-face')===face?'active':'';}
 function resize(){var r=wrap.getBoundingClientRect();if(!r.width||!r.height)return;var size=Math.min(r.width,r.height),ratio=Math.min(window.devicePixelRatio||1,2);dial.style.width=size+'px';dial.style.height=size+'px';W=H=Math.round(size*ratio);dial.width=W;dial.height=H;}
 function line(x1,y1,x2,y2,width,color){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke();}
 function circ(x,y,r,c){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=c;ctx.fill();}
@@ -210,34 +221,42 @@ function setupMechanical(){
 function mechPair(c,value,animate){if(c.value===value)return;clearTimeout(c.timer);var old=c.value;c.el.className='mech-pair';renderPair(c.top,value);renderPair(c.bottom,animate&&old?old:value);renderPair(c.old,old);renderPair(c.fresh,value);c.value=value;if(animate&&old){void c.el.offsetWidth;c.el.className='mech-pair changing';c.timer=setTimeout(function(){renderPair(c.bottom,value);c.el.className='mech-pair';},470);}else renderPair(c.bottom,value);}
 function updateMechanical(d){var h=d.getHours(),display=format==='12'?(h%12||12):h,hour=pad(display),minute=pad(d.getMinutes());mechPair(mechCards[0],hour,lastTime!=='');mechPair(mechCards[1],minute,lastTime!=='');lastTime=hour+minute;document.getElementById('mechSubtime').textContent=format==='12'?(h>=12?'PM':'AM'):'';document.getElementById('mechanicalClock').setAttribute('aria-label',hour+':'+minute+(format==='12'?(h>=12?' PM':' AM'):''));}
 
-function update(){var d=new Date(),k=d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate(),night=isNight(d);if(root.className!==face+(night?' night':''))setAppearance(d);if(k!==lastDate){document.getElementById('weekday').textContent=days[d.getDay()];document.getElementById('fullDate').textContent=months[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear();lastDate=k;}if(face==='flip')updateFlip(d);else if(face==='mechanical')updateMechanical(d);else draw(d);}
+function update(){var d=new Date(),k=d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate(),night=isNight(d);if(root.className!==clockClass(d))setAppearance(d);if(k!==lastDate){document.getElementById('weekday').textContent=days[d.getDay()];document.getElementById('fullDate').textContent=months[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear();lastDate=k;}if(face==='flip')updateFlip(d);else if(face==='mechanical')updateMechanical(d);else draw(d);}
 function switchFace(f){face=f;lastTime='';save('face',f);setAppearance(new Date());resize();update();paintScene();}
 function show(){controls.className='controls';hint.className='hint';clearTimeout(hiddenTimer);hiddenTimer=setTimeout(function(){controls.className='controls hidden';hint.className='hint hidden';},5500);}
 function requestWake(){if(navigator.wakeLock&&navigator.wakeLock.request&&document.visibilityState==='visible'&&(!wake||wake.released)){navigator.wakeLock.request('screen').then(function(w){wake=w;}).catch(function(){});}}
 function full(){var el=document.documentElement,fn=el.requestFullscreen||el.webkitRequestFullscreen||el.webkitRequestFullScreen;if(document.fullscreenElement||document.webkitFullscreenElement){var exit=document.exitFullscreen||document.webkitExitFullscreen;if(exit)exit.call(document);}else if(fn){try{var r=fn.call(el);if(r&&r.catch)r.catch(function(){});}catch(e){}}else{hint.textContent='Safari: Share → Add to Home Screen · Auto-Lock → Never';show();}requestWake();}
 
 
-/* Full-resolution photographic scene with localized moving water reflections. */
-var scenery=document.getElementById('scenery'),sc=scenery.getContext('2d'),sceneW=0,sceneH=0,sceneStart=Date.now(),photo=new Image(),photoReady=false,reducedMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-photo.onload=function(){photoReady=true;paintScene();};photo.src='lake-sunrise.png';
+
+/* Realistic photographic landscape follows local time, with a gentle cross-fade. */
+var scenery=document.getElementById('scenery'),sc=scenery.getContext('2d'),sceneW=0,sceneH=0,sceneStart=Date.now(),reducedMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var sceneAssets={sunrise:'lake-sunrise.png',day:'lake-day.png',dusk:'lake-dusk.png',moon:'lake-moon.png'},sceneCache={},currentPhoto=null,previousPhoto=null,currentScene='',loadingScene='',transitionStart=0;
+function sceneAt(d){if(theme==='black')return '';if(theme==='night')return 'moon';if(theme==='day')return 'day';var h=d.getHours();return h<6||h>=19?'moon':h<9?'sunrise':h<17?'day':'dusk';}
+function setScene(k){
+ if(!k||k===currentScene||loadingScene===k)return;
+ loadingScene=k;var image=sceneCache[k];
+ function use(){if(sceneAt(new Date())!==k||face!=='mechanical'){if(loadingScene===k)loadingScene='';return;}previousPhoto=currentPhoto;currentPhoto=image;currentScene=k;loadingScene='';transitionStart=Date.now();}
+ if(image&&image.complete&&image.naturalWidth){use();return;}
+ image=new Image();sceneCache[k]=image;image.onload=use;image.onerror=function(){if(loadingScene===k)loadingScene='';};image.src=sceneAssets[k];
+}
 function resizeScene(){var w=window.innerWidth,h=window.innerHeight,r=Math.min(window.devicePixelRatio||1,1.15);if(w===sceneW&&h===sceneH)return;sceneW=w;sceneH=h;scenery.width=Math.round(w*r);scenery.height=Math.round(h*r);}
-function paintScene(){
- if(face!=='mechanical'||isNight(new Date())||document.hidden||!photoReady)return;
- resizeScene();var time=reducedMotion?0:(Date.now()-sceneStart)/1000,W=scenery.width,H=scenery.height,iw=photo.naturalWidth||photo.width,ih=photo.naturalHeight||photo.height;
+function renderPhoto(img,time,animate){
+ var W=scenery.width,H=scenery.height,iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;
  if(!W||!H||!iw||!ih)return;
- // Small slow cinematic camera movement; the original picture remains intact.
- var scale=Math.max(W/iw,H/ih)*(1.028+(reducedMotion?0:.008*(1+Math.sin(time*.035)))),
- dw=iw*scale,dh=ih*scale,dx=(W-dw)/2+(reducedMotion?0:Math.sin(time*.035)*W*.006),dy=(H-dh)/2;
- sc.drawImage(photo,dx,dy,dw,dh);
- if(reducedMotion)return;
- // Distort only the actual photographed lake, below the mountains and boat's hull.
- // Thin overlapping raster strips preserve real photographic light and texture.
+ var scale=Math.max(W/iw,H/ih)*(1.028+(reducedMotion?0:.008*(1+Math.sin(time*.035)))),dw=iw*scale,dh=ih*scale,dx=(W-dw)/2+(reducedMotion?0:Math.sin(time*.035)*W*.006),dy=(H-dh)/2;
+ sc.drawImage(img,dx,dy,dw,dh);
+ if(!animate||reducedMotion)return;
  var first=Math.floor(ih*.655),step=Math.max(5,Math.round(ih/135));
- for(var sy=first;sy<ih;sy+=step){
-  var progress=(sy-first)/(ih-first),sh=Math.min(step+1,ih-sy),dstY=dy+sy*scale;
-  var wave=(Math.sin(sy*.11-time*2.1)+.45*Math.sin(sy*.047+time*1.3))*progress*W*.0024;
-  sc.drawImage(photo,0,sy,iw,sh,dx+wave,dstY,dw,sh*scale+.65);
- }
+ for(var sy=first;sy<ih;sy+=step){var progress=(sy-first)/(ih-first),sh=Math.min(step+1,ih-sy),dstY=dy+sy*scale,wave=(Math.sin(sy*.11-time*2.1)+.45*Math.sin(sy*.047+time*1.3))*progress*W*.0024;sc.drawImage(img,0,sy,iw,sh,dx+wave,dstY,dw,sh*scale+.65);}
+}
+function paintScene(){
+ if(face!=='mechanical'||theme==='black'||document.hidden)return;
+ var k=sceneAt(new Date());setScene(k);if(!currentPhoto)return;
+ resizeScene();var time=reducedMotion?0:(Date.now()-sceneStart)/1000,progress=reducedMotion?1:Math.min(1,(Date.now()-transitionStart)/2200);
+ sc.globalAlpha=1;
+ if(previousPhoto&&progress<1){renderPhoto(previousPhoto,time,false);sc.globalAlpha=progress;renderPhoto(currentPhoto,time,false);sc.globalAlpha=1;}
+ else{previousPhoto=null;renderPhoto(currentPhoto,time,true);}
 }
 setInterval(paintScene,reducedMotion?1000:75);
 
@@ -259,7 +278,7 @@ function toggleTrain(){if(!initAudio()){hint.textContent='Audio is unavailable o
 volume.addEventListener('input',function(){save('sound-volume',volume.value);if(masterGain)masterGain.gain.value=Number(volume.value)/100*.16;});
 
 setupFlaps();setupMechanical();setAppearance(new Date());resize();update();show();requestWake();
-controls.addEventListener('click',function(e){e.stopPropagation();var f=e.target.getAttribute('data-face');if(f)switchFace(f);else if(e.target.id==='theme'){theme=theme==='auto'?'day':theme==='day'?'night':'auto';save('theme',theme);setAppearance(new Date());update();}else if(e.target.id==='format'){format=format==='12'?'24':'12';save('format',format);lastTime='';setAppearance(new Date());update();}else if(e.target.id==='sound')toggleNoise();else if(e.target.id==='train')toggleTrain();else if(e.target.id==='full')full();show();requestWake();});
+controls.addEventListener('click',function(e){e.stopPropagation();var f=e.target.getAttribute('data-face');if(f)switchFace(f);else if(e.target.id==='theme'){theme=theme==='auto'?'day':theme==='day'?'night':theme==='night'?'black':'auto';save('theme',theme);setAppearance(new Date());update();}else if(e.target.id==='format'){format=format==='12'?'24':'12';save('format',format);lastTime='';setAppearance(new Date());update();}else if(e.target.id==='sound')toggleNoise();else if(e.target.id==='train')toggleTrain();else if(e.target.id==='full')full();show();requestWake();});
 document.getElementById('clock').addEventListener('click',function(){show();requestWake();});
 document.getElementById('clock').addEventListener('touchstart',function(e){touchX=e.changedTouches[0].clientX;touchY=e.changedTouches[0].clientY;},false);
 document.getElementById('clock').addEventListener('touchend',function(e){var dx=e.changedTouches[0].clientX-touchX,dy=e.changedTouches[0].clientY-touchY;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){var fs=['classic','station','flip','mechanical'];switchFace(fs[(fs.indexOf(face)+(dx<0?1:3))%4]);show();}requestWake();},false);
