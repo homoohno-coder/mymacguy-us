@@ -50,26 +50,71 @@ button.active{background:#26312a;color:#fff}.night button.active{background:#282
 @media (min-width:1185px){.card{font-size:268px}.colon{font-size:145px}}
 @media (max-width:600px){button{font-size:12px;padding:0 8px}.controls{padding:4px}.sep{margin:0 2px}.date{white-space:normal}.weekday{font-size:5vh}.full-date{font-size:3.2vh}.flip .date{margin-top:7vh}.flip .weekday{font-size:5vh}.flip .full-date{font-size:3vh}}
 @media (prefers-reduced-motion:reduce){.card.changing .flipping-top,.card.changing .flipping-bottom{display:none}}
+
+/* Two-paddle mechanical clock */
+.mechanical-clock{display:none;width:100%;max-width:1400px}
+.mechanical .dial-wrap,.mechanical .flip-clock{display:none}
+.mechanical .mechanical-clock{display:block}
+body.mechanical{background:radial-gradient(ellipse at 50% 40%,#a7afb4 0,#747e86 57%,#3e484f 100%);color:#151b20}
+body.mechanical.night{background:#000;color:#888}
+.mechanical main{-webkit-flex-direction:column;flex-direction:column;padding:3vh 2vw;gap:0}
+.mech-frame{position:relative;display:-webkit-flex;display:flex;-webkit-align-items:stretch;align-items:stretch;-webkit-justify-content:center;justify-content:center;width:100%;height:43vw;max-height:64vh;padding:5.2% 4.5%;border-radius:4.5vw;background:linear-gradient(170deg,#4d555b 0%,#171d21 12%,#0c1014 46%,#252c31 100%);box-shadow:0 20px 36px rgba(0,0,0,.32),inset 0 2px 2px #91999c,inset 0 -2px 4px #070a0c;border:1px solid #1e2529}
+.mech-frame:before,.mech-frame:after{content:"";position:absolute;left:5.4%;right:5.4%;height:10%;border-radius:.5vw;z-index:2;background:linear-gradient(#343b40,#1c2227 16%,#171d22 94%);box-shadow:0 2px 3px #070a0e,inset 0 1px 1px #747d83;pointer-events:none}
+.mech-frame:before{top:0}.mech-frame:after{bottom:0;transform:rotate(180deg);-webkit-transform:rotate(180deg)}
+.mech-pair{position:relative;width:50%;height:100%;margin:0 .9%;border-radius:1.6vw;perspective:1100px;-webkit-perspective:1100px;background:#bfc5c9;box-shadow:0 3px #8d959a,0 6px #565f65,0 9px #424b50,0 12px #252e34,0 15px #171e22;overflow:hidden;color:#111519}
+.mech-pair .half{height:50%;left:0;right:0;position:absolute;overflow:hidden}
+.mech-pair .top{border-radius:1.6vw 1.6vw 0 0;background:linear-gradient(#a2aab0,#d1d5d7 14%,#c9cfd1);border-top:2px solid #7b858c;border-bottom:1px solid #50575a}
+.mech-pair .bottom{border-radius:0 0 1.6vw 1.6vw;background:linear-gradient(#c9ced0,#d5d9d9 75%,#bfc6c8);border-top:1px solid #50575a;border-bottom:3px solid #a0a9af}
+.mech-pair .half-inner{width:100%;height:200%;position:absolute;left:0}
+.mech-pair .top .half-inner{top:0}.mech-pair .bottom .half-inner{bottom:0}
+.mech-pair .digit-shape{position:absolute;width:37%;height:67%;top:16.5%}
+.mech-pair .digit-shape:first-child{left:8%}.mech-pair .digit-shape:last-child{right:8%}
+.segment{position:absolute;background:currentColor;opacity:0}
+.segment.on{opacity:1}
+.segment.a,.segment.g,.segment.d{height:12%;width:78%;left:11%;-webkit-clip-path:polygon(10% 0,90% 0,100% 50%,90% 100%,10% 100%,0 50%);clip-path:polygon(10% 0,90% 0,100% 50%,90% 100%,10% 100%,0 50%)}
+.segment.a{top:0}.segment.g{top:44%}.segment.d{bottom:0}
+.segment.b,.segment.c,.segment.e,.segment.f{width:15%;height:42%;-webkit-clip-path:polygon(50% 0,100% 12%,100% 88%,50% 100%,0 88%,0 12%);clip-path:polygon(50% 0,100% 12%,100% 88%,50% 100%,0 88%,0 12%)}
+.segment.b,.segment.c{right:0}.segment.e,.segment.f{left:0}
+.segment.b,.segment.f{top:6%}.segment.c,.segment.e{bottom:6%}
+.mech-pair .hinge{left:0;right:0;top:50%;height:1px;background:#373f44;box-shadow:0 1px 0 rgba(255,255,255,.22)}
+.mech-pair:before,.mech-pair:after{position:absolute;content:"";top:42%;width:2.5%;height:16%;border-radius:2px;background:linear-gradient(90deg,#13191c,#6b767c,#141b20);z-index:8;box-shadow:0 1px 3px #4b5357}
+.mech-pair:before{left:0}.mech-pair:after{right:0}
+.mech-pair.changing .flipping-top{display:block;animation:fall .23s ease-in both;-webkit-animation:fall .23s ease-in both}
+.mech-pair.changing .flipping-bottom{display:block;animation:arrival .23s .23s ease-out both;-webkit-animation:arrival .23s .23s ease-out both}
+.mech-subtime{text-align:center;font-size:2.4vh;letter-spacing:.16em;font-weight:600;margin-top:2vh;opacity:.7}
+.mechanical .date{margin-top:2vh;text-align:center;max-width:100%;padding:0;white-space:normal}
+.mechanical .weekday{font-size:5.7vh}.mechanical .full-date{font-size:3.5vh;opacity:.83}
+.night .mech-frame{background:#000;border-color:#070707;border-radius:0;box-shadow:none}
+.night .mech-frame:before,.night .mech-frame:after{background:#000;box-shadow:none}
+.night .mech-pair{background:#000;color:#888;box-shadow:none}
+.night .mech-pair .top,.night .mech-pair .bottom{background:#000;border-color:#101010}
+.night .mech-pair .hinge{background:#141414;box-shadow:none}
+.night .mech-pair:before,.night .mech-pair:after{background:#141414;box-shadow:none}
+@media (orientation:portrait){.mech-frame{height:49vw;max-height:none;padding:6.2% 3.5%;border-radius:4vw}.mechanical main{padding:2vh 2vw}.mechanical .date{margin-top:4vh}}
+@media (max-width:600px){.mechanical .weekday{font-size:4.1vh}.mechanical .full-date{font-size:2.9vh}.mech-subtime{font-size:2vh}}
+@media(prefers-reduced-motion:reduce){.mech-pair.changing .flipping-top,.mech-pair.changing .flipping-bottom{display:none}}
+
 </style>
 </head>
 <body class="classic">
 <main id="clock" aria-label="Clock">
 <div class="dial-wrap" id="dialWrap"><canvas id="dial" aria-label="Analog clock"></canvas></div>
 <div class="flip-clock" id="flipClock" aria-label="Split flap clock"><div class="flaps" id="flaps"></div><div class="subtime" id="subtime"></div></div>
+<div class="mechanical-clock" id="mechanicalClock" aria-label="Mechanical flip clock"><div class="mech-frame" id="mechFrame"></div><div class="mech-subtime" id="mechSubtime"></div></div>
 <div class="date"><div class="weekday" id="weekday"></div><div class="full-date" id="fullDate"></div></div>
 </main>
 <nav class="controls" id="controls" aria-label="Clock settings">
-<button data-face="classic" class="active">Classic</button><button data-face="station">Railway</button><button data-face="flip">Flip</button><span class="sep"></span><button id="theme">Auto</button><button id="format">12h</button><button id="full">Full screen</button>
+<button data-face="classic" class="active">Classic</button><button data-face="station">Railway</button><button data-face="flip">Flip</button><button data-face="mechanical">Mechanical</button><span class="sep"></span><button id="theme">Auto</button><button id="format">12h</button><button id="full">Full screen</button>
 </nav>
 <div class="hint" id="hint">Tap to show controls · swipe to change clock</div>
 <script>
 (function(){
 'use strict';
-var root=document.body, dial=document.getElementById('dial'), wrap=document.getElementById('dialWrap'), ctx=dial.getContext('2d'), controls=document.getElementById('controls'), hint=document.getElementById('hint'), face='classic', theme='auto', format='12', hiddenTimer, wake=null, W=0,H=0, cards=[], lastTime='', lastDate='', touchX=0,touchY=0;
+var root=document.body, dial=document.getElementById('dial'), wrap=document.getElementById('dialWrap'), ctx=dial.getContext('2d'), controls=document.getElementById('controls'), hint=document.getElementById('hint'), face='classic', theme='auto', format='12', hiddenTimer, wake=null, W=0,H=0, cards=[], mechCards=[], lastTime='', lastDate='', touchX=0,touchY=0;
 var days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'], months=['January','February','March','April','May','June','July','August','September','October','November','December'];
 function get(k,f){try{return localStorage.getItem('deskclock-'+k)||f;}catch(e){return f;}}
 function save(k,v){try{localStorage.setItem('deskclock-'+k,v);}catch(e){}}
-face=get('face','classic');theme=get('theme','auto');format=get('format','12');if(['classic','station','flip'].indexOf(face)<0)face='classic';
+face=get('face','mechanical');theme=get('theme','auto');format=get('format','12');if(['classic','station','flip','mechanical'].indexOf(face)<0)face='mechanical';var requestedFace=(location.search.match(/[?&]face=(classic|station|flip|mechanical)(?:&|$)/)||[])[1];if(requestedFace){face=requestedFace;save('face',face);}
 function pad(n){return n<10?'0'+n:String(n);}
 function isNight(d){return theme==='night'||(theme==='auto'&&(d.getHours()<7||d.getHours()>=19));}
 function setAppearance(d){var night=isNight(d);root.className=face+(night?' night':'');document.querySelector('meta[name=theme-color]').setAttribute('content',night?'#000000':'#f3f0e9');document.getElementById('theme').textContent=theme==='auto'?'Auto':theme==='day'?'Day':'Night';document.getElementById('format').textContent=format+'h';var bs=controls.querySelectorAll('[data-face]');for(var i=0;i<bs.length;i++)bs[i].className=bs[i].getAttribute('data-face')===face?'active':'';}
@@ -95,17 +140,33 @@ function half(cls){var el=document.createElement('div');el.className='half '+cls
 function setupFlaps(){var flaps=document.getElementById('flaps');for(var i=0;i<4;i++){if(i===2){var c=document.createElement('div');c.className='colon';c.textContent=':';flaps.appendChild(c);}var card=document.createElement('div');card.className='card';var a=half('top'),b=half('bottom'),c1=half('top flipping-top'),c2=half('bottom flipping-bottom'),h=document.createElement('div');h.className='hinge';card.appendChild(a.el);card.appendChild(b.el);card.appendChild(c1.el);card.appendChild(c2.el);card.appendChild(h);flaps.appendChild(card);cards.push({el:card,top:a.span,bottom:b.span,old:c1.span,fresh:c2.span,value:'',timer:null});}}
 function digit(c,v,animate){if(c.value===v)return;clearTimeout(c.timer);var old=c.value;c.el.className='card';c.top.textContent=v;c.bottom.textContent=animate&&old?old:v;c.old.textContent=old;c.fresh.textContent=v;c.value=v;if(animate&&old){void c.el.offsetWidth;c.el.className='card changing';c.timer=setTimeout(function(){c.bottom.textContent=v;c.el.className='card';},470);}else c.bottom.textContent=v;}
 function updateFlip(d){var h=d.getHours(),display=format==='12'?(h%12||12):h,str=pad(display)+pad(d.getMinutes());for(var i=0;i<4;i++)digit(cards[i],str.charAt(i),lastTime!=='');lastTime=str;document.getElementById('subtime').textContent=(format==='12'?(h>=12?'PM':'AM')+'  ·  ':'')+pad(d.getSeconds())+' SEC';document.getElementById('flipClock').setAttribute('aria-label',pad(display)+':'+pad(d.getMinutes())+(format==='12'?(h>=12?' PM':' AM'):''));}
-function update(){var d=new Date(),k=d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate(),night=isNight(d);if(root.className!==face+(night?' night':''))setAppearance(d);if(k!==lastDate){document.getElementById('weekday').textContent=days[d.getDay()];document.getElementById('fullDate').textContent=months[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear();lastDate=k;}if(face==='flip')updateFlip(d);else draw(d);}
+
+var sevenSegments=['abcdef','bc','abdeg','abcdg','bcfg','acdfg','acdefg','abc','abcdefg','abcdfg'];
+function mechHalf(cls){
+ var el=document.createElement('div');el.className='half '+cls;
+ var inner=document.createElement('div');inner.className='half-inner';el.appendChild(inner);
+ var shapes=[];for(var i=0;i<2;i++){var digit=document.createElement('div');digit.className='digit-shape';var segs=[];for(var j=0;j<7;j++){var seg=document.createElement('div');seg.className='segment '+String.fromCharCode(97+j);digit.appendChild(seg);segs.push(seg);}inner.appendChild(digit);shapes.push(segs);}
+ return {el:el,shapes:shapes};
+}
+function renderPair(half,value){for(var i=0;i<2;i++){var active=sevenSegments[Number(value.charAt(i))]||'';for(var j=0;j<7;j++){var n=String.fromCharCode(97+j);half.shapes[i][j].className='segment '+n+(active.indexOf(n)>=0?' on':'');}}}
+function setupMechanical(){
+ var frame=document.getElementById('mechFrame');
+ for(var i=0;i<2;i++){var card=document.createElement('div');card.className='mech-pair';var a=mechHalf('top'),b=mechHalf('bottom'),c=mechHalf('top flipping-top'),d=mechHalf('bottom flipping-bottom');var hinge=document.createElement('div');hinge.className='hinge';card.appendChild(a.el);card.appendChild(b.el);card.appendChild(c.el);card.appendChild(d.el);card.appendChild(hinge);frame.appendChild(card);mechCards.push({el:card,top:a,bottom:b,old:c,fresh:d,value:'',timer:null});}
+}
+function mechPair(c,value,animate){if(c.value===value)return;clearTimeout(c.timer);var old=c.value;c.el.className='mech-pair';renderPair(c.top,value);renderPair(c.bottom,animate&&old?old:value);renderPair(c.old,old);renderPair(c.fresh,value);c.value=value;if(animate&&old){void c.el.offsetWidth;c.el.className='mech-pair changing';c.timer=setTimeout(function(){renderPair(c.bottom,value);c.el.className='mech-pair';},470);}else renderPair(c.bottom,value);}
+function updateMechanical(d){var h=d.getHours(),display=format==='12'?(h%12||12):h,hour=pad(display),minute=pad(d.getMinutes());mechPair(mechCards[0],hour,lastTime!=='');mechPair(mechCards[1],minute,lastTime!=='');lastTime=hour+minute;document.getElementById('mechSubtime').textContent=format==='12'?(h>=12?'PM':'AM'):'';document.getElementById('mechanicalClock').setAttribute('aria-label',hour+':'+minute+(format==='12'?(h>=12?' PM':' AM'):''));}
+
+function update(){var d=new Date(),k=d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate(),night=isNight(d);if(root.className!==face+(night?' night':''))setAppearance(d);if(k!==lastDate){document.getElementById('weekday').textContent=days[d.getDay()];document.getElementById('fullDate').textContent=months[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear();lastDate=k;}if(face==='flip')updateFlip(d);else if(face==='mechanical')updateMechanical(d);else draw(d);}
 function switchFace(f){face=f;lastTime='';save('face',f);setAppearance(new Date());resize();update();}
 function show(){controls.className='controls';hint.className='hint';clearTimeout(hiddenTimer);hiddenTimer=setTimeout(function(){controls.className='controls hidden';hint.className='hint hidden';},5500);}
 function requestWake(){if(navigator.wakeLock&&navigator.wakeLock.request&&document.visibilityState==='visible'&&(!wake||wake.released)){navigator.wakeLock.request('screen').then(function(w){wake=w;}).catch(function(){});}}
 function full(){var el=document.documentElement,fn=el.requestFullscreen||el.webkitRequestFullscreen||el.webkitRequestFullScreen;if(document.fullscreenElement||document.webkitFullscreenElement){var exit=document.exitFullscreen||document.webkitExitFullscreen;if(exit)exit.call(document);}else if(fn){try{var r=fn.call(el);if(r&&r.catch)r.catch(function(){});}catch(e){}}else{hint.textContent='Safari: Share → Add to Home Screen · Auto-Lock → Never';show();}requestWake();}
-setupFlaps();setAppearance(new Date());resize();update();show();requestWake();
+setupFlaps();setupMechanical();setAppearance(new Date());resize();update();show();requestWake();
 controls.addEventListener('click',function(e){e.stopPropagation();var f=e.target.getAttribute('data-face');if(f)switchFace(f);else if(e.target.id==='theme'){theme=theme==='auto'?'day':theme==='day'?'night':'auto';save('theme',theme);setAppearance(new Date());update();}else if(e.target.id==='format'){format=format==='12'?'24':'12';save('format',format);lastTime='';setAppearance(new Date());update();}else if(e.target.id==='full')full();show();requestWake();});
 document.getElementById('clock').addEventListener('click',function(){show();requestWake();});
 document.getElementById('clock').addEventListener('touchstart',function(e){touchX=e.changedTouches[0].clientX;touchY=e.changedTouches[0].clientY;},false);
-document.getElementById('clock').addEventListener('touchend',function(e){var dx=e.changedTouches[0].clientX-touchX,dy=e.changedTouches[0].clientY-touchY;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){var fs=['classic','station','flip'];switchFace(fs[(fs.indexOf(face)+(dx<0?1:2))%3]);show();}requestWake();},false);
-document.addEventListener('keydown',function(e){if(e.key==='ArrowLeft'||e.key==='ArrowRight'){var fs=['classic','station','flip'];switchFace(fs[(fs.indexOf(face)+(e.key==='ArrowRight'?1:2))%3]);}show();requestWake();});
+document.getElementById('clock').addEventListener('touchend',function(e){var dx=e.changedTouches[0].clientX-touchX,dy=e.changedTouches[0].clientY-touchY;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){var fs=['classic','station','flip','mechanical'];switchFace(fs[(fs.indexOf(face)+(dx<0?1:3))%4]);show();}requestWake();},false);
+document.addEventListener('keydown',function(e){if(e.key==='ArrowLeft'||e.key==='ArrowRight'){var fs=['classic','station','flip','mechanical'];switchFace(fs[(fs.indexOf(face)+(e.key==='ArrowRight'?1:3))%4]);}show();requestWake();});
 window.addEventListener('resize',function(){resize();update();});document.addEventListener('visibilitychange',function(){if(!document.hidden){resize();update();requestWake();}});
 setInterval(update,100);
 })();
