@@ -342,6 +342,28 @@ body.mechanical[data-clock-color]:not([data-clock-color="auto"]) .mech-date{colo
 /* Steady hour/minute separator; seconds stand alone as a superscript. */
 .mechanical .mech-colon,.flip .colon{opacity:1;transition:none}
 .mech-seconds,.flip-seconds{margin-left:.4vw}
+
+/* Frameless scenic clock: remove housing, feet, rails and mechanical side pins. */
+body.mechanical .mech-enclosure,body.mechanical .mech-enclosure .mech-frame{background:transparent;border:0;box-shadow:none}
+body.mechanical .mech-enclosure .mech-frame:before,body.mechanical .mech-enclosure .mech-frame:after,body.mechanical .mech-side,body.mechanical .mech-foot,body.mechanical .mech-base-shadow,body.mechanical .mech-pair:before,body.mechanical .mech-pair:after{display:none}
+body.mechanical.black .mech-enclosure,body.mechanical.black .mech-enclosure .mech-frame{background:transparent;border:0;box-shadow:none}
+body.mechanical .mech-pair .hinge{background:rgba(128,128,128,.14);box-shadow:none}
+/* Separate Paper Flip face, with restrained tactile paper cards and no enclosure. */
+body.paper{background:linear-gradient(145deg,#f8f8f7,#e6e7e7);color:#26292b}
+body.paper .card{color:#202326;background:#eceeed;border:1px solid #cdd0d0;border-radius:1.1vw;box-shadow:0 2px 3px rgba(28,34,38,.17),0 8px 14px rgba(28,34,38,.12);font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;font-weight:500}
+body.paper .card .top{background:linear-gradient(#e2e4e4,#f4f5f5);border-bottom:1px solid #acafb0}
+body.paper .card .bottom{background:linear-gradient(#fafbfb,#e9ebeb);border-top:1px solid #d1d3d3}
+body.paper .card .hinge{background:#a6a9aa;box-shadow:0 1px 0 rgba(255,255,255,.65);height:1px;left:0;right:0}
+body.paper .colon{color:#25282a;font-weight:400}
+body.paper .flip-seconds .card{border-radius:.25em;box-shadow:0 1px 4px rgba(0,0,0,.16)}
+body.paper.night,body.paper.black{background:#000;color:#888}
+body.paper.night .card{color:#888;background:#0b0b0b;border-color:#1a1a1a;box-shadow:none}
+body.paper.night .card .top{background:linear-gradient(#111,#0a0a0a);border-color:#242424}
+body.paper.night .card .bottom{background:linear-gradient(#0b0b0b,#060606);border-color:#222}
+body.paper.night .card .hinge{background:#252525;box-shadow:none}
+body.paper.night .colon{color:#888}
+body.paper[data-clock-color]:not([data-clock-color="auto"]) .card{color:var(--clock-ink)}
+body.paper.black .card,body.paper.black .card .top,body.paper.black .card .bottom{background:#000;border-color:#101010}
 </style>
 </head>
 <body class="classic">
@@ -353,7 +375,7 @@ body.mechanical[data-clock-color]:not([data-clock-color="auto"]) .mech-date{colo
 <div class="date"><div class="weekday" id="weekday"></div><div class="full-date" id="fullDate"></div></div>
 </main>
 <nav class="controls" id="controls" aria-label="Clock settings">
-<button data-face="classic" class="active">Classic</button><button data-face="station">Railway</button><button data-face="flip">Flip</button><button data-face="mechanical">Mechanical</button><span class="sep"></span><button id="theme">Auto</button><button id="format">24h</button><button id="sound">Noise: off</button><button id="train">Train: off</button><input id="volume" class="hidden" type="range" min="0" max="100" value="25" aria-label="Sound volume"><select id="clockColor" aria-label="Clock color"><option value="auto">Color: Auto</option><option value="silver">Silver</option><option value="amber">Amber</option><option value="blue">Ice blue</option><option value="mint">Mint</option><option value="rose">Rose</option></select><button id="digitStyle" aria-label="Change digit style">Modern</button><button id="full">Full screen</button>
+<button data-face="classic" class="active">Classic</button><button data-face="station">Railway</button><button data-face="flip">Flip</button><button data-face="paper">Paper</button><button data-face="mechanical">Mechanical</button><span class="sep"></span><button id="theme">Auto</button><button id="format">24h</button><button id="sound">Noise: off</button><button id="train">Train: off</button><input id="volume" class="hidden" type="range" min="0" max="100" value="25" aria-label="Sound volume"><select id="clockColor" aria-label="Clock color"><option value="auto">Color: Auto</option><option value="silver">Silver</option><option value="amber">Amber</option><option value="blue">Ice blue</option><option value="mint">Mint</option><option value="rose">Rose</option></select><button id="digitStyle" aria-label="Change digit style">Modern</button><button id="full">Full screen</button>
 </nav>
 <div class="hint" id="hint">Tap to show controls · swipe to change clock</div>
 <script>
@@ -363,7 +385,7 @@ var root=document.body, dial=document.getElementById('dial'), wrap=document.getE
 var days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'], months=['January','February','March','April','May','June','July','August','September','October','November','December'];
 function get(k,f){try{return localStorage.getItem('deskclock-'+k)||f;}catch(e){return f;}}
 function save(k,v){try{localStorage.setItem('deskclock-'+k,v);}catch(e){}}
-face=get('face','mechanical');theme=get('theme','auto');format=get('clock-format-v2','24');if(['classic','station','flip','mechanical'].indexOf(face)<0)face='mechanical';var requestedFace=(location.search.match(/[?&]face=(classic|station|flip|mechanical)(?:&|$)/)||[])[1];if(requestedFace){face=requestedFace;save('face',face);}
+face=get('face','mechanical');theme=get('theme','auto');format=get('clock-format-v2','24');if(['classic','station','flip','paper','mechanical'].indexOf(face)<0)face='mechanical';var requestedFace=(location.search.match(/[?&]face=(classic|station|flip|paper|mechanical)(?:&|$)/)||[])[1];if(requestedFace){face=requestedFace;save('face',face);}
 var colorSelect=document.getElementById('clockColor'),colorChoice=get('clock-color','auto'),palette={silver:['#4c5055','#ebedf0','#888d94'],amber:['#8c4e0c','#ffca81','#a17c49'],blue:['#285b8c','#a7d8ff','#6a91ae'],mint:['#246b5b','#a3efd9','#639b8b'],rose:['#963f55','#ffc1cc','#ad7886']};if(colorChoice!=='auto'&&!palette[colorChoice])colorChoice='auto';colorSelect.value=colorChoice;
 var digitStyle=get('digit-style','modern');if(digitStyle!=='segmented')digitStyle='modern';
 function syncDigitStyle(){root.setAttribute('data-digit-style',digitStyle);document.getElementById('digitStyle').textContent=digitStyle==='modern'?'Modern':'Segmented';}
@@ -371,7 +393,7 @@ function colors(d){var p=palette[colorChoice];return p?(isNight(d)?[p[2],p[2]]:[
 function syncColor(d){var p=colors(d);root.setAttribute('data-clock-color',colorChoice);if(p&&root.style.setProperty){root.style.setProperty('--clock-ink',p[0]);root.style.setProperty('--clock-light',p[1]);}}
 function pad(n){return n<10?'0'+n:String(n);}
 function isNight(d){return theme==='night'||theme==='black'||(theme==='auto'&&(d.getHours()<6||d.getHours()>=19));}
-function clockClass(d){return face+(isNight(d)?' night':'')+(theme==='black'?' black':'');}
+function clockClass(d){return (face==='paper'?'paper flip':face)+(isNight(d)?' night':'')+(theme==='black'?' black':'');}
 function setAppearance(d){var night=isNight(d);root.className=clockClass(d);syncColor(d);syncDigitStyle();document.querySelector('meta[name=theme-color]').setAttribute('content',night?'#000000':'#f3f0e9');document.getElementById('theme').textContent=theme==='auto'?'Auto':theme==='day'?'Day':theme==='night'?'Night':'Black';document.getElementById('format').textContent=format+'h';var bs=controls.querySelectorAll('[data-face]');for(var i=0;i<bs.length;i++)bs[i].className=bs[i].getAttribute('data-face')===face?'active':'';}
 var lastDialSize=0,lastDialRatio=0;function resize(){var r=wrap.getBoundingClientRect();if(!r.width||!r.height)return;var size=Math.min(r.width,r.height),ratio=Math.min(window.devicePixelRatio||1,2);if(size===lastDialSize&&ratio===lastDialRatio)return;lastDialSize=size;lastDialRatio=ratio;dial.style.width=size+'px';dial.style.height=size+'px';W=H=Math.round(size*ratio);dial.width=W;dial.height=H;}
 function line(x1,y1,x2,y2,width,color){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke();}
@@ -425,7 +447,7 @@ var lastModernSize='';
 function fitModern(){var key=window.innerWidth+'x'+window.innerHeight+'|'+digitStyle;if(key===lastModernSize)return;var sec=document.getElementById('mechSeconds');if(!sec||!sec.secondCards||!mechCards[0].el.offsetHeight)return;lastModernSize=key;var all=mechCards.concat(sec.secondCards);for(var i=0;i<all.length;i++){var e=all[i].el;e.style.fontSize=Math.min(e.offsetHeight*.96,e.offsetWidth*(i<2?.65:1.2))+'px';}}
 function updateMechanical(d){fitModern();var h=d.getHours(),display=format==='12'?(h%12||12):h,hour=pad(display),minute=pad(d.getMinutes());mechPair(mechCards[0],hour,lastTime!=='');mechPair(mechCards[1],minute,lastTime!=='');lastTime=hour+minute;var sec=d.getSeconds(),small=(format==='12'?(h>=12?'PM':'AM'):''),sub=document.getElementById('mechSubtime');if(sub.textContent!==small)sub.textContent=small;stackSeconds(document.getElementById('mechSeconds'),sec,'mech-colon');document.getElementById('mechanicalClock').setAttribute('aria-label',hour+':'+minute+(format==='12'?(h>=12?' PM':' AM'):''));}
 
-function update(){var d=new Date(),k=d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate(),night=isNight(d);if(root.className!==clockClass(d))setAppearance(d);if(k!==lastDate){document.getElementById('weekday').textContent=days[d.getDay()];document.getElementById('fullDate').textContent=months[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear();var md=document.getElementById('mechDate');md.textContent=pad(d.getMonth()+1)+'/'+pad(d.getDate());md.setAttribute('aria-label',days[d.getDay()]+', '+months[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear());lastDate=k;}if(face==='flip')updateFlip(d);else if(face==='mechanical')updateMechanical(d);else {resize();draw(d);}}
+function update(){var d=new Date(),k=d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate(),night=isNight(d);if(root.className!==clockClass(d))setAppearance(d);if(k!==lastDate){document.getElementById('weekday').textContent=days[d.getDay()];document.getElementById('fullDate').textContent=months[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear();var md=document.getElementById('mechDate');md.textContent=pad(d.getMonth()+1)+'/'+pad(d.getDate());md.setAttribute('aria-label',days[d.getDay()]+', '+months[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear());lastDate=k;}if(face==='flip'||face==='paper')updateFlip(d);else if(face==='mechanical')updateMechanical(d);else {resize();draw(d);}}
 function switchFace(f){face=f;lastTime='';save('face',f);setAppearance(new Date());resize();update();paintScene();}
 function inFullscreen(){return !!(document.fullscreenElement||document.webkitFullscreenElement||document.webkitCurrentFullScreenElement);}
 function syncFull(hidden){document.getElementById('full').textContent=inFullscreen()?'Exit full screen':'Full screen';}
@@ -492,8 +514,8 @@ setupFlaps();setupMechanical();setAppearance(new Date());resize();update();show(
 controls.addEventListener('click',function(e){e.stopPropagation();var f=e.target.getAttribute('data-face');if(f)switchFace(f);else if(e.target.id==='theme'){theme=theme==='auto'?'day':theme==='day'?'night':theme==='night'?'black':'auto';save('theme',theme);setAppearance(new Date());update();}else if(e.target.id==='format'){format=format==='12'?'24':'12';save('clock-format-v2',format);lastTime='';setAppearance(new Date());update();}else if(e.target.id==='digitStyle'){digitStyle=digitStyle==='modern'?'segmented':'modern';save('digit-style',digitStyle);syncDigitStyle();lastModernSize='';update();}else if(e.target.id==='sound')toggleNoise();else if(e.target.id==='train')toggleTrain();else if(e.target.id==='full')full();if(e.target===colorSelect){clearTimeout(hiddenTimer);}else show();requestWake();});
 document.getElementById('clock').addEventListener('click',function(){show();requestWake();});
 document.getElementById('clock').addEventListener('touchstart',function(e){touchX=e.changedTouches[0].clientX;touchY=e.changedTouches[0].clientY;},false);
-document.getElementById('clock').addEventListener('touchend',function(e){var dx=e.changedTouches[0].clientX-touchX,dy=e.changedTouches[0].clientY-touchY;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){var fs=['classic','station','flip','mechanical'];switchFace(fs[(fs.indexOf(face)+(dx<0?1:3))%4]);show();}requestWake();},false);
-document.addEventListener('keydown',function(e){if(e.key==='ArrowLeft'||e.key==='ArrowRight'){var fs=['classic','station','flip','mechanical'];switchFace(fs[(fs.indexOf(face)+(e.key==='ArrowRight'?1:3))%4]);}show();requestWake();});
+document.getElementById('clock').addEventListener('touchend',function(e){var dx=e.changedTouches[0].clientX-touchX,dy=e.changedTouches[0].clientY-touchY;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){var fs=['classic','station','flip','paper','mechanical'];switchFace(fs[(fs.indexOf(face)+(dx<0?1:fs.length-1))%fs.length]);show();}requestWake();},false);
+document.addEventListener('keydown',function(e){if(e.key==='ArrowLeft'||e.key==='ArrowRight'){var fs=['classic','station','flip','paper','mechanical'];switchFace(fs[(fs.indexOf(face)+(e.key==='ArrowRight'?1:fs.length-1))%fs.length]);}show();requestWake();});
 window.addEventListener('resize',function(){resize();update();paintScene();});document.addEventListener('visibilitychange',function(){if(!document.hidden){resize();update();requestWake();}});
 setInterval(update,100);
 })();
