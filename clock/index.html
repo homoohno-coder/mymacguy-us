@@ -301,6 +301,15 @@ body[data-clock-color]:not([data-clock-color="auto"]) .flip-seconds .card{color:
 .flip .colon.seconds-separator{width:2.5vw;max-width:30px;height:11.25vw;max-height:17.5vh}
 .mech-seconds,.flip-seconds{margin-left:0}
 @media(orientation:landscape){.mechanical .mech-colon.seconds-separator,.flip .colon.seconds-separator{font-size:6.5vh}}
+
+/* Compact seconds: half their former size, with the same digit baseline. */
+.mech-seconds{width:10.5%;height:25%;font-size:2vw}
+.flip-seconds{width:9vw;height:5.625vw;max-width:13.5vh;max-height:8.75vh;font-size:4.9vw;font-size:min(4.9vw,7.35vh)}
+.mech-seconds,.flip-seconds{-webkit-transform:translateY(-49.5%);transform:translateY(-49.5%)}
+.mechanical .mech-colon.seconds-separator,.flip .colon.seconds-separator{height:25%;font-size:2.25vw;-webkit-transform:translateY(-49.5%);transform:translateY(-49.5%)}
+.mechanical .mech-colon.seconds-separator{width:1.5%;-webkit-flex:0 0 1.5%;flex:0 0 1.5%}
+.flip .colon.seconds-separator{width:1.25vw;max-width:15px;height:5.625vw;max-height:8.75vh}
+@media(orientation:landscape){.mechanical .mech-colon.seconds-separator,.flip .colon.seconds-separator{font-size:3.25vh}}
 </style>
 </head>
 <body class="classic">
