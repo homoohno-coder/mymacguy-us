@@ -94,9 +94,19 @@ body.mechanical.night{background:#000;color:#888}
 @media (max-width:600px){.mechanical .weekday{font-size:4.1vh}.mechanical .full-date{font-size:2.9vh}.mech-subtime{font-size:2vh}}
 @media(prefers-reduced-motion:reduce){.mech-pair.changing .flipping-top,.mech-pair.changing .flipping-bottom{display:none}}
 
+
+#scenery{position:absolute;left:0;top:0;width:100%;height:100%;display:none;pointer-events:none}
+body.mechanical:not(.night) #scenery{display:block}
+body.mechanical:not(.night) .date,body.mechanical:not(.night) .mech-subtime{color:#eef1f3;text-shadow:0 2px 8px rgba(7,18,27,.5)}
+body.mechanical:not(.night){background:#304a59}
+#volume{width:67px;min-width:60px;margin:0 5px;accent-color:#77858a}
+#volume.hidden{display:none}
+.controls button{flex-shrink:0;-webkit-flex-shrink:0}
+
 </style>
 </head>
 <body class="classic">
+<canvas id="scenery" aria-hidden="true"></canvas>
 <main id="clock" aria-label="Clock">
 <div class="dial-wrap" id="dialWrap"><canvas id="dial" aria-label="Analog clock"></canvas></div>
 <div class="flip-clock" id="flipClock" aria-label="Split flap clock"><div class="flaps" id="flaps"></div><div class="subtime" id="subtime"></div></div>
@@ -104,7 +114,7 @@ body.mechanical.night{background:#000;color:#888}
 <div class="date"><div class="weekday" id="weekday"></div><div class="full-date" id="fullDate"></div></div>
 </main>
 <nav class="controls" id="controls" aria-label="Clock settings">
-<button data-face="classic" class="active">Classic</button><button data-face="station">Railway</button><button data-face="flip">Flip</button><button data-face="mechanical">Mechanical</button><span class="sep"></span><button id="theme">Auto</button><button id="format">12h</button><button id="full">Full screen</button>
+<button data-face="classic" class="active">Classic</button><button data-face="station">Railway</button><button data-face="flip">Flip</button><button data-face="mechanical">Mechanical</button><span class="sep"></span><button id="theme">Auto</button><button id="format">12h</button><button id="sound">Noise: off</button><button id="train">Train: off</button><input id="volume" class="hidden" type="range" min="0" max="100" value="25" aria-label="Sound volume"><button id="full">Full screen</button>
 </nav>
 <div class="hint" id="hint">Tap to show controls · swipe to change clock</div>
 <script>
@@ -157,17 +167,68 @@ function mechPair(c,value,animate){if(c.value===value)return;clearTimeout(c.time
 function updateMechanical(d){var h=d.getHours(),display=format==='12'?(h%12||12):h,hour=pad(display),minute=pad(d.getMinutes());mechPair(mechCards[0],hour,lastTime!=='');mechPair(mechCards[1],minute,lastTime!=='');lastTime=hour+minute;document.getElementById('mechSubtime').textContent=format==='12'?(h>=12?'PM':'AM'):'';document.getElementById('mechanicalClock').setAttribute('aria-label',hour+':'+minute+(format==='12'?(h>=12?' PM':' AM'):''));}
 
 function update(){var d=new Date(),k=d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate(),night=isNight(d);if(root.className!==face+(night?' night':''))setAppearance(d);if(k!==lastDate){document.getElementById('weekday').textContent=days[d.getDay()];document.getElementById('fullDate').textContent=months[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear();lastDate=k;}if(face==='flip')updateFlip(d);else if(face==='mechanical')updateMechanical(d);else draw(d);}
-function switchFace(f){face=f;lastTime='';save('face',f);setAppearance(new Date());resize();update();}
+function switchFace(f){face=f;lastTime='';save('face',f);setAppearance(new Date());resize();update();paintScene();}
 function show(){controls.className='controls';hint.className='hint';clearTimeout(hiddenTimer);hiddenTimer=setTimeout(function(){controls.className='controls hidden';hint.className='hint hidden';},5500);}
 function requestWake(){if(navigator.wakeLock&&navigator.wakeLock.request&&document.visibilityState==='visible'&&(!wake||wake.released)){navigator.wakeLock.request('screen').then(function(w){wake=w;}).catch(function(){});}}
 function full(){var el=document.documentElement,fn=el.requestFullscreen||el.webkitRequestFullscreen||el.webkitRequestFullScreen;if(document.fullscreenElement||document.webkitFullscreenElement){var exit=document.exitFullscreen||document.webkitExitFullscreen;if(exit)exit.call(document);}else if(fn){try{var r=fn.call(el);if(r&&r.catch)r.catch(function(){});}catch(e){}}else{hint.textContent='Safari: Share → Add to Home Screen · Auto-Lock → Never';show();}requestWake();}
+
+/* Animated mountain-lake backdrop, drawn locally and only during daylight. */
+var scenery=document.getElementById('scenery'),sc=scenery.getContext('2d'),sceneW=0,sceneH=0,lastFrame=0,sceneStart=Date.now(),reducedMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function resizeScene(){var w=window.innerWidth,h=window.innerHeight,r=Math.min(window.devicePixelRatio||1,1.35);if(w===sceneW&&h===sceneH)return;sceneW=w;sceneH=h;scenery.width=Math.round(w*r);scenery.height=Math.round(h*r);sc.setTransform(scenery.width,0,0,scenery.height,0,0);}
+function region(points,color){sc.beginPath();sc.moveTo(points[0][0],points[0][1]);for(var i=1;i<points.length;i++)sc.lineTo(points[i][0],points[i][1]);sc.closePath();sc.fillStyle=color;sc.fill();}
+function paintScene(){
+ if(face!=='mechanical'||isNight(new Date())||document.hidden)return;
+ resizeScene();var t=reducedMotion?0:(Date.now()-sceneStart)/1000;
+ var sky=sc.createLinearGradient(0,0,0,.72);sky.addColorStop(0,'#203442');sky.addColorStop(.55,'#77929d');sky.addColorStop(1,'#bbc3bb');sc.fillStyle=sky;sc.fillRect(0,0,1,1);
+ var sx=.53,sy=.18+Math.sin(t*.055)*.007,rv=.153;
+ var glow=sc.createRadialGradient(sx,sy,.012,sx,sy,rv);glow.addColorStop(0,'rgba(253,235,178,.70)');glow.addColorStop(.34,'rgba(244,208,159,.27)');glow.addColorStop(1,'rgba(238,200,162,0)');sc.fillStyle=glow;sc.fillRect(0,0,1,.6);
+ // Draw a geometrically round sun even on a wide tablet.
+ sc.save();sc.translate(sx,sy);sc.scale(1,sceneW/sceneH);sc.beginPath();sc.arc(0,0,.038,0,Math.PI*2);sc.fillStyle='#ead5aa';sc.fill();sc.restore();
+ // Atmospheric ridgelines, lit softly from the valley.
+ region([[0,.47],[0,.27],[.09,.19],[.15,.23],[.22,.12],[.34,.30],[.43,.21],[.54,.45],[.61,.32],[.75,.12],[.91,.29],[1,.22],[1,.59],[0,.59]],'#81929a');
+ region([[0,.55],[0,.31],[.12,.21],[.30,.045],[.40,.19],[.47,.30],[.53,.25],[.58,.39],[.68,.23],[.78,.085],[.88,.23],[1,.41],[1,.59],[0,.59]],'#4e6572');
+ region([[.22,.155],[.30,.045],[.40,.19],[.34,.13],[.30,.115],[.27,.16]],'#a7b3b3');
+ region([[.71,.178],[.78,.085],[.88,.23],[.81,.17],[.775,.15],[.75,.18]],'#a8b5b7');
+ region([[0,.61],[0,.44],[.14,.32],[.25,.43],[.35,.36],[.43,.47],[.55,.53],[.67,.41],[.74,.47],[.89,.34],[1,.43],[1,.65],[0,.65]],'#304b58');
+ var water=sc.createLinearGradient(0,.56,0,1);water.addColorStop(0,'#607c86');water.addColorStop(.35,'#345b6b');water.addColorStop(1,'#142f40');sc.fillStyle=water;sc.fillRect(0,.56,1,.44);
+ // Quiet golden ripples below the sun.
+ for(var i=0;i<31;i++){var y=.575+i*.0129;var a=.019+i*.0023;var wobble=Math.sin(t*.9+i*1.88)*.011;sc.strokeStyle='rgba(231,203,160,'+(.12-.0025*i)+')';sc.lineWidth=.0015;sc.beginPath();sc.moveTo(sx-a+wobble,y);sc.lineTo(sx+a+wobble,y);sc.stroke();}
+ // Water surface waves move in opposite layers at different speeds.
+ for(var row=0;row<16;row++){var wy=.60+row*.025,amp=.0018+row*.00053;sc.beginPath();for(var x=-.02;x<=1.03;x+=.014){var dy=Math.sin(x*(36+row*1.35)+t*(row%2===0?1.1:-.72)+row*1.27)*amp+Math.sin(x*19-t*.40)*amp*.45;if(x<0)sc.moveTo(x,wy+dy);else sc.lineTo(x,wy+dy);}sc.strokeStyle=row%3===0?'rgba(190,215,222,.20)':'rgba(148,187,197,.10)';sc.lineWidth=.0012+row*.00005;sc.stroke();}
+ // A distant sailboat travels gently and rocks in the foreground.
+ var bx=.77+Math.sin(t*.065)*.13,by=.91+Math.sin(t*1.2)*.005;
+ sc.save();sc.translate(bx,by);sc.scale(.077,.077*sceneW/sceneH);sc.rotate(Math.sin(t*1.1)*.029);
+ region([[-.58,.04],[.62,.04],[.39,.16],[-.32,.16]],'#0c2130');
+ region([[.04,-.72],[.04,-.03],[-.47,-.03]],'#dacbc1');
+ region([[.10,-.62],[.48,-.03],[.10,-.03]],'#b3c6ce');
+ sc.strokeStyle='#223341';sc.lineWidth=.022;sc.beginPath();sc.moveTo(.05,-.78);sc.lineTo(.05,.05);sc.stroke();sc.restore();
+ sc.strokeStyle='rgba(205,223,223,.28)';sc.lineWidth=.001;for(var n=0;n<3;n++){sc.beginPath();sc.moveTo(bx-.051-n*.009,by+.012+n*.007);sc.quadraticCurveTo(bx,by+.015+n*.008,bx+.055+n*.009,by+.012+n*.007);sc.stroke();}
+}
+setInterval(paintScene, reducedMotion?1000:55);
+/* Local, opt-in ambient sound. No audio starts without a tap. */
+var audio=null,noiseNode=null,ambientGain=null,masterGain=null,trainGain=null,trainTimer=null,noiseMode='off',trainOn=false,volume=document.getElementById('volume');
+volume.value=get('sound-volume','25');
+function initAudio(){if(audio){if(audio.state==='suspended'&&audio.resume)audio.resume();return true;}var C=window.AudioContext||window.webkitAudioContext;if(!C)return false;try{audio=new C();masterGain=audio.createGain();masterGain.gain.value=Number(volume.value)/100*.16;masterGain.connect(audio.destination);trainGain=audio.createGain();trainGain.gain.value=0;trainGain.connect(masterGain);if(audio.resume)audio.resume();return true;}catch(e){return false;}}
+function noiseBuffer(seconds){var buf=audio.createBuffer(1,Math.floor(audio.sampleRate*seconds),audio.sampleRate),a=buf.getChannelData(0);for(var i=0;i<a.length;i++)a[i]=Math.random()*2-1;return buf;}
+function stopNoise(){if(noiseNode){try{noiseNode.stop(0);}catch(e){}try{noiseNode.disconnect();}catch(e){}noiseNode=null;}}
+function startNoise(){stopNoise();if(noiseMode==='off'||!initAudio())return;noiseNode=audio.createBufferSource();noiseNode.buffer=noiseBuffer(5);noiseNode.loop=true;ambientGain=audio.createGain();ambientGain.gain.value=noiseMode==='grey'?.29:.19;var end=noiseNode;if(noiseMode==='grey'){var low=audio.createBiquadFilter(),dip=audio.createBiquadFilter(),high=audio.createBiquadFilter();low.type='lowshelf';low.frequency.value=260;low.gain.value=7;dip.type='peaking';dip.frequency.value=2600;dip.Q.value=.75;dip.gain.value=-9;high.type='highshelf';high.frequency.value=6500;high.gain.value=4;end.connect(low);low.connect(dip);dip.connect(high);end=high;}end.connect(ambientGain);ambientGain.connect(masterGain);noiseNode.start(0);}
+function trainPass(){if(!trainOn||!initAudio())return;var now=audio.currentTime,len=13;var src=audio.createBufferSource();src.buffer=noiseBuffer(len);var filter=audio.createBiquadFilter();filter.type='lowpass';filter.frequency.value=310;filter.Q.value=.6;var g=audio.createGain();g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(.24,now+5);g.gain.linearRampToValueAtTime(0,now+len);src.connect(filter);filter.connect(g);g.connect(trainGain);src.start(now);src.stop(now+len);
+ // The horn is quiet and harmonically softened, like a train in the distance.
+ for(var call=0;call<2;call++){var at=now+3+call*2.5,dur=1.5;for(var j=0;j<2;j++){var tone=audio.createOscillator(),eg=audio.createGain();tone.type='sine';tone.frequency.value=j===0?168:223;eg.gain.setValueAtTime(0,at);eg.gain.linearRampToValueAtTime(j===0?.045:.026,at+.35);eg.gain.linearRampToValueAtTime(0,at+dur);tone.connect(eg);eg.connect(trainGain);tone.start(at);tone.stop(at+dur+.02);}}
+}
+function scheduleTrain(first){clearTimeout(trainTimer);if(!trainOn)return;trainTimer=setTimeout(function(){if(trainOn){trainPass();scheduleTrain(false);}},first?2500:180000+Math.random()*180000);}
+function syncSoundControls(){document.getElementById('sound').textContent='Noise: '+noiseMode;document.getElementById('train').textContent='Train: '+(trainOn?'on':'off');volume.className=noiseMode!=='off'||trainOn?'':'hidden';}
+function toggleNoise(){if(!initAudio()){hint.textContent='Audio is unavailable on this browser';return;}noiseMode=noiseMode==='off'?'white':noiseMode==='white'?'grey':'off';startNoise();syncSoundControls();}
+function toggleTrain(){if(!initAudio()){hint.textContent='Audio is unavailable on this browser';return;}trainOn=!trainOn;trainGain.gain.value=trainOn?1:0;scheduleTrain(trainOn);syncSoundControls();}
+volume.addEventListener('input',function(){save('sound-volume',volume.value);if(masterGain)masterGain.gain.value=Number(volume.value)/100*.16;});
+
 setupFlaps();setupMechanical();setAppearance(new Date());resize();update();show();requestWake();
-controls.addEventListener('click',function(e){e.stopPropagation();var f=e.target.getAttribute('data-face');if(f)switchFace(f);else if(e.target.id==='theme'){theme=theme==='auto'?'day':theme==='day'?'night':'auto';save('theme',theme);setAppearance(new Date());update();}else if(e.target.id==='format'){format=format==='12'?'24':'12';save('format',format);lastTime='';setAppearance(new Date());update();}else if(e.target.id==='full')full();show();requestWake();});
+controls.addEventListener('click',function(e){e.stopPropagation();var f=e.target.getAttribute('data-face');if(f)switchFace(f);else if(e.target.id==='theme'){theme=theme==='auto'?'day':theme==='day'?'night':'auto';save('theme',theme);setAppearance(new Date());update();}else if(e.target.id==='format'){format=format==='12'?'24':'12';save('format',format);lastTime='';setAppearance(new Date());update();}else if(e.target.id==='sound')toggleNoise();else if(e.target.id==='train')toggleTrain();else if(e.target.id==='full')full();show();requestWake();});
 document.getElementById('clock').addEventListener('click',function(){show();requestWake();});
 document.getElementById('clock').addEventListener('touchstart',function(e){touchX=e.changedTouches[0].clientX;touchY=e.changedTouches[0].clientY;},false);
 document.getElementById('clock').addEventListener('touchend',function(e){var dx=e.changedTouches[0].clientX-touchX,dy=e.changedTouches[0].clientY-touchY;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){var fs=['classic','station','flip','mechanical'];switchFace(fs[(fs.indexOf(face)+(dx<0?1:3))%4]);show();}requestWake();},false);
 document.addEventListener('keydown',function(e){if(e.key==='ArrowLeft'||e.key==='ArrowRight'){var fs=['classic','station','flip','mechanical'];switchFace(fs[(fs.indexOf(face)+(e.key==='ArrowRight'?1:3))%4]);}show();requestWake();});
-window.addEventListener('resize',function(){resize();update();});document.addEventListener('visibilitychange',function(){if(!document.hidden){resize();update();requestWake();}});
+window.addEventListener('resize',function(){resize();update();paintScene();});document.addEventListener('visibilitychange',function(){if(!document.hidden){resize();update();requestWake();}});
 setInterval(update,100);
 })();
 </script>
