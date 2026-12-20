@@ -255,6 +255,28 @@ body.mechanical[data-clock-color]:not([data-clock-color="auto"]) .date .full-dat
 @media(prefers-reduced-motion:reduce){.mechanical .mech-colon.dim,.flip .colon.dim{opacity:1}}
 .mech-subtime:empty,.subtime:empty{display:none}
 #exitFull{display:none!important}
+
+/* Small second paddles use the very same hinges and animations as the main clock. */
+.mech-colon .second-slot,.colon .second-slot{width:100%;height:1.25em;position:relative;flex:none;-webkit-flex:none}
+.mech-colon .second-slot+.second-slot,.colon .second-slot+.second-slot{margin-top:.28em}
+.mechanical .mech-enclosure .mech-colon .mech-pair,.flip .colon .card{display:block;width:100%;height:100%;max-width:none;max-height:none;margin:0;flex:none;-webkit-flex:none;perspective:500px;-webkit-perspective:500px;border-radius:.13em;font-size:inherit}
+.mechanical .mech-colon .mech-pair:before,.mechanical .mech-colon .mech-pair:after{display:none}
+.mechanical .mech-colon .mech-pair .digit-shape:first-child,.mechanical .mech-colon .mech-pair .digit-shape:last-child{width:64%;height:84%;top:8%;left:18%;right:auto}
+.mechanical .mech-colon .mech-pair .digit-shape{-webkit-filter:drop-shadow(0 1px 1px rgba(0,0,0,.9));filter:drop-shadow(0 1px 1px rgba(0,0,0,.9))}
+.mechanical .mech-colon .mech-pair .top,.mechanical .mech-colon .mech-pair .bottom,.flip .colon .card .top,.flip .colon .card .bottom{border-radius:.13em}
+.flip .colon .card .half span{width:100%;height:200%;display:-webkit-flex;display:flex;margin:0;line-height:1;font-size:inherit}
+.flip .colon .card .hinge,.mechanical .mech-colon .mech-pair .hinge{height:1px}
+.flip .colon .card{box-shadow:0 2px 5px rgba(0,0,0,.28)}
+/* One continuous day/date line, with a smaller date beside the weekday. */
+body .date{width:96vw;max-width:96vw;min-width:0;text-align:center;white-space:nowrap;padding:0;line-height:1.2}
+body .date .weekday,body .date .full-date{display:inline-block;vertical-align:baseline;margin:0;line-height:1.2}
+body .date .weekday{font-size:5vw;font-size:min(4.9vh,5vw)}
+body .date .full-date{font-size:4vw;font-size:min(3.7vh,4vw);margin-left:.5em}
+@media (orientation:landscape) and (min-aspect-ratio:6/5){
+ body.classic main,body.station main{-webkit-flex-direction:column;flex-direction:column;gap:1.5vh;padding:3vh 2vw}
+ body.classic .dial-wrap,body.station .dial-wrap{width:78vh;height:78vh;max-width:90vw;max-height:78vh}
+ body.classic .date,body.station .date{width:96vw;max-width:96vw;text-align:center}
+}
 </style>
 </head>
 <body class="classic">
@@ -303,20 +325,30 @@ function draw(d){
  circ(0,0,3.3,ink);circ(0,0,1.6,accent);ctx.restore();
 }
 function half(cls){var el=document.createElement('div');el.className='half '+cls;var span=document.createElement('span');el.appendChild(span);return {el:el,span:span};}
-function initSeconds(el){for(var i=0;i<2;i++){var span=document.createElement('span');span.textContent='0';el.appendChild(span);}}
-function stackSeconds(el,sec,base){var s=pad(sec);if(el.children[0].textContent!==s.charAt(0))el.children[0].textContent=s.charAt(0);if(el.children[1].textContent!==s.charAt(1))el.children[1].textContent=s.charAt(1);var cls=base+(sec%2?' dim':'');if(el.className!==cls)el.className=cls;}
+function initSeconds(el){
+ var mechanical=el.id==='mechColon';el.secondCards=[];
+ for(var i=0;i<2;i++){
+  var slot=document.createElement('div');slot.className='second-slot';
+  var card=document.createElement('div');card.className=mechanical?'mech-pair':'card';
+  var make=mechanical?function(cls){return mechHalf(cls,1);}:half;
+  var a=make('top'),b=make('bottom'),c=make('top flipping-top'),d=make('bottom flipping-bottom'),hinge=document.createElement('div');hinge.className='hinge';
+  card.appendChild(a.el);card.appendChild(b.el);card.appendChild(c.el);card.appendChild(d.el);card.appendChild(hinge);slot.appendChild(card);el.appendChild(slot);
+  el.secondCards.push({el:card,top:mechanical?a:a.span,bottom:mechanical?b:b.span,old:mechanical?c:c.span,fresh:mechanical?d:d.span,value:'',timer:null});
+ }
+}
+function stackSeconds(el,sec,base){var s=pad(sec),mechanical=base==='mech-colon',change=mechanical?mechPair:digit;for(var i=0;i<2;i++){var card=el.secondCards[i];change(card,s.charAt(i),card.value!=='');}}
 function setupFlaps(){var flaps=document.getElementById('flaps');for(var i=0;i<4;i++){if(i===2){var c=document.createElement('div');c.className='colon';c.id='flipColon';c.setAttribute('aria-hidden','true');initSeconds(c);flaps.appendChild(c);}var card=document.createElement('div');card.className='card';var a=half('top'),b=half('bottom'),c1=half('top flipping-top'),c2=half('bottom flipping-bottom'),h=document.createElement('div');h.className='hinge';card.appendChild(a.el);card.appendChild(b.el);card.appendChild(c1.el);card.appendChild(c2.el);card.appendChild(h);flaps.appendChild(card);cards.push({el:card,top:a.span,bottom:b.span,old:c1.span,fresh:c2.span,value:'',timer:null});}}
 function digit(c,v,animate){animate=animate&&!reducedMotion;if(c.value===v)return;clearTimeout(c.timer);var old=c.value;c.el.className='card';c.top.textContent=v;c.bottom.textContent=animate&&old?old:v;c.old.textContent=old;c.fresh.textContent=v;c.value=v;if(animate&&old){void c.el.offsetWidth;c.el.className='card changing';c.timer=setTimeout(function(){c.bottom.textContent=v;c.el.className='card';},770);}else c.bottom.textContent=v;}
 function updateFlip(d){stackSeconds(document.getElementById('flipColon'),d.getSeconds(),'colon');var h=d.getHours(),display=format==='12'?(h%12||12):h,str=pad(display)+pad(d.getMinutes());for(var i=0;i<4;i++)digit(cards[i],str.charAt(i),lastTime!=='');lastTime=str;document.getElementById('subtime').textContent=(format==='12'?(h>=12?'PM':'AM'):'');document.getElementById('flipClock').setAttribute('aria-label',pad(display)+':'+pad(d.getMinutes())+(format==='12'?(h>=12?' PM':' AM'):''));}
 
 var sevenSegments=['abcdef','bc','abdeg','abcdg','bcfg','acdfg','acdefg','abc','abcdefg','abcdfg'];
-function mechHalf(cls){
+function mechHalf(cls,count){
  var el=document.createElement('div');el.className='half '+cls;
  var inner=document.createElement('div');inner.className='half-inner';el.appendChild(inner);
- var shapes=[];for(var i=0;i<2;i++){var digit=document.createElement('div');digit.className='digit-shape';var segs=[];for(var j=0;j<7;j++){var seg=document.createElement('div');seg.className='segment '+String.fromCharCode(97+j);digit.appendChild(seg);segs.push(seg);}inner.appendChild(digit);shapes.push(segs);}
+ var shapes=[];for(var i=0;i<(count||2);i++){var digit=document.createElement('div');digit.className='digit-shape';var segs=[];for(var j=0;j<7;j++){var seg=document.createElement('div');seg.className='segment '+String.fromCharCode(97+j);digit.appendChild(seg);segs.push(seg);}inner.appendChild(digit);shapes.push(segs);}
  return {el:el,shapes:shapes};
 }
-function renderPair(half,value){for(var i=0;i<2;i++){var active=sevenSegments[Number(value.charAt(i))]||'';for(var j=0;j<7;j++){var n=String.fromCharCode(97+j);half.shapes[i][j].className='segment '+n+(active.indexOf(n)>=0?' on':'');}}}
+function renderPair(half,value){for(var i=0;i<half.shapes.length;i++){var active=sevenSegments[Number(value.charAt(i))]||'';for(var j=0;j<7;j++){var n=String.fromCharCode(97+j);half.shapes[i][j].className='segment '+n+(active.indexOf(n)>=0?' on':'');}}}
 function setupMechanical(){
  var frame=document.getElementById('mechFrame');
  for(var i=0;i<2;i++){if(i===1){var colon=document.createElement('div');colon.className='mech-colon';colon.id='mechColon';colon.setAttribute('aria-hidden','true');initSeconds(colon);frame.appendChild(colon);}var card=document.createElement('div');card.className='mech-pair';var a=mechHalf('top'),b=mechHalf('bottom'),c=mechHalf('top flipping-top'),d=mechHalf('bottom flipping-bottom');var hinge=document.createElement('div');hinge.className='hinge';card.appendChild(a.el);card.appendChild(b.el);card.appendChild(c.el);card.appendChild(d.el);card.appendChild(hinge);frame.appendChild(card);mechCards.push({el:card,top:a,bottom:b,old:c,fresh:d,value:'',timer:null});}
