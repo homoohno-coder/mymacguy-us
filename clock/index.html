@@ -103,6 +103,26 @@ body.mechanical:not(.night){background:#304a59}
 #volume.hidden{display:none}
 .controls button{flex-shrink:0;-webkit-flex-shrink:0}
 
+
+/* Physical bedside clock enclosure */
+.mech-enclosure{position:relative;z-index:0;width:100%;padding:1.1% 1.2% 3%;border-radius:5vw;background:linear-gradient(135deg,#60676a 0%,#1f2528 5%,#0e1215 33%,#1b2327 85%,#383f42 100%);border:1px solid #323b40;box-shadow:inset 0 1px 2px #68757c,inset 0 -3px 5px #060809,0 2px 2px #151c20,0 14px 24px rgba(0,0,0,.38)}
+.mech-enclosure .mech-frame{padding:5.2% 5.3%;width:100%;border-radius:3.6vw;background:linear-gradient(175deg,#252c30 0%,#070b0e 16%,#11191d 76%,#232a2d 100%);box-shadow:inset 0 2px 2px #515a60,inset 0 -2px 3px #060809; border:1px solid #090b0d}
+.mech-enclosure .mech-frame:before,.mech-enclosure .mech-frame:after{left:4.25%;right:4.25%;height:11%;border-radius:.55vw;background:linear-gradient(#424a4e 0%,#232b2f 10%,#151a1e 78%,#101418 100%);box-shadow:0 2px 4px #080a0c,inset 0 1px 1px #737b80}
+.mech-side{position:absolute;top:13%;height:72%;width:4.1%;z-index:3;border-radius:1.2vw;pointer-events:none;background:linear-gradient(90deg,#080c0e,#353e42 19%,#161d21 49%,#101518 83%,#30383c);box-shadow:inset 0 1px 1px #6d797e,0 2px 5px #070a0b}
+.mech-side.left{left:1.5%}.mech-side.right{right:1.5%;transform:scaleX(-1);-webkit-transform:scaleX(-1)}
+.mech-foot{position:absolute;bottom:-3%;width:15%;height:5.5%;z-index:-1;background:linear-gradient(#1b2326,#080c0e);border-radius:0 0 1.8vw 1.8vw;box-shadow:0 5px 7px rgba(0,0,0,.3)}
+.mech-foot.left{left:11%}.mech-foot.right{right:11%}
+.mech-base-shadow{position:absolute;z-index:-2;bottom:-5%;width:88%;height:12%;left:6%;border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.63),rgba(0,0,0,0) 68%);transform:scaleY(.55);-webkit-transform:scaleY(.55)}
+.mech-enclosure .mech-pair{margin:0 .75%}
+.mech-subtime{margin-top:3.5vh}
+.night .mech-enclosure{background:linear-gradient(160deg,#1d1d1d,#0b0b0b 12%,#050505 70%,#101010);border-color:#1d1d1d;box-shadow:inset 0 1px 1px #292929,inset 0 -2px 3px #040404}
+.night .mech-enclosure .mech-frame{background:#050505;border:1px solid #121212;border-radius:3.6vw;box-shadow:inset 0 1px 1px #171717}
+.night .mech-enclosure .mech-frame:before,.night .mech-enclosure .mech-frame:after{background:linear-gradient(#212121,#111 10%,#090909 90%);box-shadow:inset 0 1px 1px #262626,0 1px 2px #000}
+.night .mech-side{background:linear-gradient(90deg,#080808,#202020 24%,#0d0d0d 57%,#151515);box-shadow:inset 0 1px 1px #202020}
+.night .mech-foot{background:#0b0b0b;box-shadow:none;border-bottom:1px solid #141414}
+.night .mech-base-shadow{display:none}
+@media (orientation:portrait){.mech-enclosure{border-radius:5vw}.mech-enclosure .mech-frame{padding:6% 5.3%}}
+
 </style>
 </head>
 <body class="classic">
@@ -110,7 +130,7 @@ body.mechanical:not(.night){background:#304a59}
 <main id="clock" aria-label="Clock">
 <div class="dial-wrap" id="dialWrap"><canvas id="dial" aria-label="Analog clock"></canvas></div>
 <div class="flip-clock" id="flipClock" aria-label="Split flap clock"><div class="flaps" id="flaps"></div><div class="subtime" id="subtime"></div></div>
-<div class="mechanical-clock" id="mechanicalClock" aria-label="Mechanical flip clock"><div class="mech-frame" id="mechFrame"></div><div class="mech-subtime" id="mechSubtime"></div></div>
+<div class="mechanical-clock" id="mechanicalClock" aria-label="Mechanical flip clock"><div class="mech-enclosure"><div class="mech-base-shadow" aria-hidden="true"></div><div class="mech-foot left" aria-hidden="true"></div><div class="mech-foot right" aria-hidden="true"></div><div class="mech-frame" id="mechFrame"></div><div class="mech-side left" aria-hidden="true"></div><div class="mech-side right" aria-hidden="true"></div></div><div class="mech-subtime" id="mechSubtime"></div></div>
 <div class="date"><div class="weekday" id="weekday"></div><div class="full-date" id="fullDate"></div></div>
 </main>
 <nav class="controls" id="controls" aria-label="Clock settings">
