@@ -157,6 +157,26 @@ body.mechanical.night:not(.black) .date,body.mechanical.night:not(.black) .mech-
 body.mechanical.night:not(.black) .full-date{color:#888}
 #scenery{transition:opacity 1.3s ease}
 
+
+/* Open glass face: keep the mechanical case, let the scenery show through it. */
+.mechanical .mech-enclosure,.mechanical .mech-enclosure .mech-frame{background:transparent}
+.mechanical .mech-enclosure{box-shadow:inset 0 0 0 2px rgba(24,29,32,.72),0 12px 24px rgba(0,0,0,.28)}
+.mechanical .mech-enclosure .mech-frame{box-shadow:inset 0 0 0 1px rgba(0,0,0,.65)}
+.mechanical .mech-pair{background:transparent;box-shadow:none;color:#f3f4f4}
+.mechanical .mech-pair .half{background:transparent;border-color:transparent}
+.mechanical .mech-pair .digit-shape{-webkit-filter:drop-shadow(0 2px 1px rgba(0,0,0,.95)) drop-shadow(0 5px 5px rgba(0,0,0,.8));filter:drop-shadow(0 2px 1px rgba(0,0,0,.95)) drop-shadow(0 5px 5px rgba(0,0,0,.8))}
+.mechanical .mech-pair .hinge{background:rgba(0,0,0,.42);box-shadow:none}
+.mechanical.night .mech-pair{color:#888}
+.mechanical.black .mech-enclosure,.mechanical.black .mech-enclosure .mech-frame{background:#000;box-shadow:none;border-color:#090909}
+.mechanical.black .mech-pair .hinge{background:#151515}
+/* Transparent flaps must not show both sets of digits during the page turn. */
+.mechanical .mech-pair.changing > .top:not(.flipping-top){-webkit-animation:revealTop .23s step-end both;animation:revealTop .23s step-end both}
+.mechanical .mech-pair.changing > .bottom:not(.flipping-bottom){-webkit-animation:hideBottom .24s step-end .23s forwards;animation:hideBottom .24s step-end .23s forwards}
+@-webkit-keyframes revealTop{from{visibility:hidden}to{visibility:visible}}
+@keyframes revealTop{from{visibility:hidden}to{visibility:visible}}
+@-webkit-keyframes hideBottom{from{visibility:hidden}to{visibility:hidden}}
+@keyframes hideBottom{from{visibility:hidden}to{visibility:hidden}}
+@media(prefers-reduced-motion:reduce){.mechanical .mech-pair.changing > .half:not(.flipping-top):not(.flipping-bottom){-webkit-animation:none;animation:none;visibility:visible}}
 </style>
 </head>
 <body class="classic">
