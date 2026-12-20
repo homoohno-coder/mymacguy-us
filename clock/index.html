@@ -310,6 +310,15 @@ body[data-clock-color]:not([data-clock-color="auto"]) .flip-seconds .card{color:
 .mechanical .mech-colon.seconds-separator{width:1.5%;-webkit-flex:0 0 1.5%;flex:0 0 1.5%}
 .flip .colon.seconds-separator{width:1.25vw;max-width:15px;height:5.625vw;max-height:8.75vh}
 @media(orientation:landscape){.mechanical .mech-colon.seconds-separator,.flip .colon.seconds-separator{font-size:3.25vh}}
+
+/* Superscript seconds: 20% of the main digits, at the upper-right corner. */
+.mech-seconds{width:8.4%;height:20%;font-size:1.6vw}
+.flip-seconds{width:7.2vw;height:4.5vw;max-width:10.8vh;max-height:7vh;font-size:3.92vw;font-size:min(3.92vw,5.88vh)}
+.mech-seconds,.flip-seconds{-webkit-align-self:flex-start;align-self:flex-start;-webkit-transform:translateY(66%);transform:translateY(66%)}
+.mechanical .mech-colon.seconds-separator,.flip .colon.seconds-separator{-webkit-align-self:flex-start;align-self:flex-start;height:20%;font-size:1.8vw;-webkit-transform:translateY(66%);transform:translateY(66%)}
+.mechanical .mech-colon.seconds-separator{width:1.2%;-webkit-flex:0 0 1.2%;flex:0 0 1.2%}
+.flip .colon.seconds-separator{width:1vw;max-width:12px;height:4.5vw;max-height:7vh}
+@media(orientation:landscape){.mechanical .mech-colon.seconds-separator,.flip .colon.seconds-separator{font-size:2.6vh}}
 </style>
 </head>
 <body class="classic">
