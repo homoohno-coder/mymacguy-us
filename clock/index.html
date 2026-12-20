@@ -205,6 +205,20 @@ body.classic #dial,body.station #dial{position:absolute;top:50%;left:50%;-webkit
 .mechanical .mech-subtime{font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:.12em}
 @media (orientation:landscape){.mech-colon{font-size:16vh}}
 @media (prefers-reduced-motion:reduce){.mech-colon.dim,.flip .colon.dim{opacity:1}}
+
+/* Transient controls and a readable, time-adaptive clock palette. */
+#exitFull{position:absolute;z-index:21;top:12px;left:12px;min-width:42px;min-height:42px;border-radius:12px;font-size:25px;line-height:1;background:rgba(20,20,20,.75);color:#eee;display:none;opacity:0;transition:opacity .25s;pointer-events:none}
+#exitFull.available{display:block;opacity:1;pointer-events:auto}
+#exitFull.available.hidden{opacity:0;pointer-events:none}
+.controls select{font:600 13px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;color:inherit;background:transparent;border:1px solid rgba(128,128,128,.32);border-radius:8px;min-height:36px;padding:0 5px;max-width:110px;flex-shrink:0;-webkit-flex-shrink:0}
+.controls select option{color:#191919;background:#f3f3f3}
+.night .controls select option{color:#bbb;background:#171717}
+body[data-clock-color]:not([data-clock-color="auto"]) .date{color:var(--clock-ink)}
+body[data-clock-color]:not([data-clock-color="auto"]) .date .full-date{color:inherit}
+body[data-clock-color]:not([data-clock-color="auto"]) .card,body[data-clock-color]:not([data-clock-color="auto"]) .mech-pair,body[data-clock-color]:not([data-clock-color="auto"]) .mech-colon{color:var(--clock-light)}
+body.flip[data-clock-color]:not([data-clock-color="auto"]) .colon,body.flip[data-clock-color]:not([data-clock-color="auto"]) .subtime{color:var(--clock-ink)}
+body.mechanical[data-clock-color]:not([data-clock-color="auto"]) .date,body.mechanical[data-clock-color]:not([data-clock-color="auto"]) .mech-subtime{color:var(--clock-light)}
+body.mechanical[data-clock-color]:not([data-clock-color="auto"]) .date .full-date{color:inherit}
 </style>
 </head>
 <body class="classic">
@@ -216,8 +230,9 @@ body.classic #dial,body.station #dial{position:absolute;top:50%;left:50%;-webkit
 <div class="date"><div class="weekday" id="weekday"></div><div class="full-date" id="fullDate"></div></div>
 </main>
 <nav class="controls" id="controls" aria-label="Clock settings">
-<button data-face="classic" class="active">Classic</button><button data-face="station">Railway</button><button data-face="flip">Flip</button><button data-face="mechanical">Mechanical</button><span class="sep"></span><button id="theme">Auto</button><button id="format">24h</button><button id="sound">Noise: off</button><button id="train">Train: off</button><input id="volume" class="hidden" type="range" min="0" max="100" value="25" aria-label="Sound volume"><button id="full">Full screen</button>
+<button data-face="classic" class="active">Classic</button><button data-face="station">Railway</button><button data-face="flip">Flip</button><button data-face="mechanical">Mechanical</button><span class="sep"></span><button id="theme">Auto</button><button id="format">24h</button><button id="sound">Noise: off</button><button id="train">Train: off</button><input id="volume" class="hidden" type="range" min="0" max="100" value="25" aria-label="Sound volume"><select id="clockColor" aria-label="Clock color"><option value="auto">Color: Auto</option><option value="silver">Silver</option><option value="amber">Amber</option><option value="blue">Ice blue</option><option value="mint">Mint</option><option value="rose">Rose</option></select><button id="full">Full screen</button>
 </nav>
+<button id="exitFull" aria-label="Exit full screen" title="Exit full screen">×</button>
 <div class="hint" id="hint">Tap to show controls · swipe to change clock</div>
 <script>
 (function(){
@@ -227,16 +242,19 @@ var days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'
 function get(k,f){try{return localStorage.getItem('deskclock-'+k)||f;}catch(e){return f;}}
 function save(k,v){try{localStorage.setItem('deskclock-'+k,v);}catch(e){}}
 face=get('face','mechanical');theme=get('theme','auto');format=get('clock-format-v2','24');if(['classic','station','flip','mechanical'].indexOf(face)<0)face='mechanical';var requestedFace=(location.search.match(/[?&]face=(classic|station|flip|mechanical)(?:&|$)/)||[])[1];if(requestedFace){face=requestedFace;save('face',face);}
+var colorSelect=document.getElementById('clockColor'),exitButton=document.getElementById('exitFull'),colorChoice=get('clock-color','auto'),palette={silver:['#4c5055','#ebedf0','#888d94'],amber:['#8c4e0c','#ffca81','#a17c49'],blue:['#285b8c','#a7d8ff','#6a91ae'],mint:['#246b5b','#a3efd9','#639b8b'],rose:['#963f55','#ffc1cc','#ad7886']};if(colorChoice!=='auto'&&!palette[colorChoice])colorChoice='auto';colorSelect.value=colorChoice;
+function colors(d){var p=palette[colorChoice];return p?(isNight(d)?[p[2],p[2]]:[p[0],p[1]]):null;}
+function syncColor(d){var p=colors(d);root.setAttribute('data-clock-color',colorChoice);if(p&&root.style.setProperty){root.style.setProperty('--clock-ink',p[0]);root.style.setProperty('--clock-light',p[1]);}}
 function pad(n){return n<10?'0'+n:String(n);}
 function isNight(d){return theme==='night'||theme==='black'||(theme==='auto'&&(d.getHours()<6||d.getHours()>=19));}
 function clockClass(d){return face+(isNight(d)?' night':'')+(theme==='black'?' black':'');}
-function setAppearance(d){var night=isNight(d);root.className=clockClass(d);document.querySelector('meta[name=theme-color]').setAttribute('content',night?'#000000':'#f3f0e9');document.getElementById('theme').textContent=theme==='auto'?'Auto':theme==='day'?'Day':theme==='night'?'Night':'Black';document.getElementById('format').textContent=format+'h';var bs=controls.querySelectorAll('[data-face]');for(var i=0;i<bs.length;i++)bs[i].className=bs[i].getAttribute('data-face')===face?'active':'';}
+function setAppearance(d){var night=isNight(d);root.className=clockClass(d);syncColor(d);document.querySelector('meta[name=theme-color]').setAttribute('content',night?'#000000':'#f3f0e9');document.getElementById('theme').textContent=theme==='auto'?'Auto':theme==='day'?'Day':theme==='night'?'Night':'Black';document.getElementById('format').textContent=format+'h';var bs=controls.querySelectorAll('[data-face]');for(var i=0;i<bs.length;i++)bs[i].className=bs[i].getAttribute('data-face')===face?'active':'';}
 var lastDialSize=0,lastDialRatio=0;function resize(){var r=wrap.getBoundingClientRect();if(!r.width||!r.height)return;var size=Math.min(r.width,r.height),ratio=Math.min(window.devicePixelRatio||1,2);if(size===lastDialSize&&ratio===lastDialRatio)return;lastDialSize=size;lastDialRatio=ratio;dial.style.width=size+'px';dial.style.height=size+'px';W=H=Math.round(size*ratio);dial.width=W;dial.height=H;}
 function line(x1,y1,x2,y2,width,color){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke();}
 function circ(x,y,r,c){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=c;ctx.fill();}
 function draw(d){
  if(!W||!H)return;
- var night=isNight(d), classic=face==='classic', ink=night?'#888888':'#242c27', dim=night?'#555555':'#a0a59d', accent=night?'#777777':'#a64a36', R=W/2, s=R/100;
+ var night=isNight(d), classic=face==='classic', ink=night?'#888888':'#242c27', dim=night?'#555555':'#a0a59d', accent=night?'#777777':'#a64a36', R=W/2, s=R/100;var custom=colors(d);if(custom){ink=custom[0];accent=custom[0];}
  ctx.clearRect(0,0,W,H);ctx.save();ctx.translate(R,R);ctx.scale(s,s);
  ctx.beginPath();ctx.arc(0,0,96,0,Math.PI*2);ctx.strokeStyle=classic?dim:ink;ctx.lineWidth=classic?.55:1.5;ctx.stroke();
  if(classic){ctx.beginPath();ctx.arc(0,0,92,0,Math.PI*2);ctx.strokeStyle=dim;ctx.lineWidth=.2;ctx.stroke();}
@@ -271,9 +289,12 @@ function updateMechanical(d){var h=d.getHours(),display=format==='12'?(h%12||12)
 
 function update(){var d=new Date(),k=d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate(),night=isNight(d);if(root.className!==clockClass(d))setAppearance(d);if(k!==lastDate){document.getElementById('weekday').textContent=days[d.getDay()];document.getElementById('fullDate').textContent=months[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear();lastDate=k;}if(face==='flip')updateFlip(d);else if(face==='mechanical')updateMechanical(d);else {resize();draw(d);}}
 function switchFace(f){face=f;lastTime='';save('face',f);setAppearance(new Date());resize();update();paintScene();}
-function show(){controls.className='controls';hint.className='hint';clearTimeout(hiddenTimer);hiddenTimer=setTimeout(function(){controls.className='controls hidden';hint.className='hint hidden';},5500);}
+function inFullscreen(){return !!(document.fullscreenElement||document.webkitFullscreenElement||document.webkitCurrentFullScreenElement);}
+function syncFull(hidden){exitButton.className=(inFullscreen()?'available':'')+(hidden?' hidden':'');document.getElementById('full').textContent=inFullscreen()?'Exit full screen':'Full screen';}
+function hideMenu(){controls.className='controls hidden';hint.className='hint hidden';syncFull(true);}
+function show(){controls.className='controls';hint.className='hint';syncFull(false);clearTimeout(hiddenTimer);hiddenTimer=setTimeout(hideMenu,3500);}
 function requestWake(){if(navigator.wakeLock&&navigator.wakeLock.request&&document.visibilityState==='visible'&&(!wake||wake.released)){navigator.wakeLock.request('screen').then(function(w){wake=w;}).catch(function(){});}}
-function full(){var el=document.documentElement,fn=el.requestFullscreen||el.webkitRequestFullscreen||el.webkitRequestFullScreen;if(document.fullscreenElement||document.webkitFullscreenElement){var exit=document.exitFullscreen||document.webkitExitFullscreen;if(exit)exit.call(document);}else if(fn){try{var r=fn.call(el);if(r&&r.catch)r.catch(function(){});}catch(e){}}else{hint.textContent='Safari: Share → Add to Home Screen · Auto-Lock → Never';show();}requestWake();}
+function full(){var el=document.documentElement,fn=el.requestFullscreen||el.webkitRequestFullscreen||el.webkitRequestFullScreen;if(inFullscreen()){var exit=document.exitFullscreen||document.webkitExitFullscreen;if(exit)exit.call(document);}else if(fn){try{var r=fn.call(el);if(r&&r.catch)r.catch(function(){});}catch(e){}}else{hint.textContent='Safari: Share → Add to Home Screen · Auto-Lock → Never';show();}requestWake();}
 
 
 
@@ -325,8 +346,13 @@ function toggleNoise(){if(!initAudio()){hint.textContent='Audio is unavailable o
 function toggleTrain(){if(!initAudio()){hint.textContent='Audio is unavailable on this browser';return;}trainOn=!trainOn;trainGain.gain.value=trainOn?1:0;scheduleTrain(trainOn);syncSoundControls();}
 volume.addEventListener('input',function(){save('sound-volume',volume.value);if(masterGain)masterGain.gain.value=Number(volume.value)/100*.16;});
 
+colorSelect.addEventListener('focus',function(){clearTimeout(hiddenTimer);});
+colorSelect.addEventListener('blur',show);
+colorSelect.addEventListener('change',function(){colorChoice=colorSelect.value;save('clock-color',colorChoice);syncColor(new Date());update();colorSelect.blur();show();});
+exitButton.addEventListener('click',function(e){e.stopPropagation();full();show();});
+document.addEventListener('fullscreenchange',show);document.addEventListener('webkitfullscreenchange',show);
 setupFlaps();setupMechanical();setAppearance(new Date());resize();update();show();requestWake();
-controls.addEventListener('click',function(e){e.stopPropagation();var f=e.target.getAttribute('data-face');if(f)switchFace(f);else if(e.target.id==='theme'){theme=theme==='auto'?'day':theme==='day'?'night':theme==='night'?'black':'auto';save('theme',theme);setAppearance(new Date());update();}else if(e.target.id==='format'){format=format==='12'?'24':'12';save('clock-format-v2',format);lastTime='';setAppearance(new Date());update();}else if(e.target.id==='sound')toggleNoise();else if(e.target.id==='train')toggleTrain();else if(e.target.id==='full')full();show();requestWake();});
+controls.addEventListener('click',function(e){e.stopPropagation();var f=e.target.getAttribute('data-face');if(f)switchFace(f);else if(e.target.id==='theme'){theme=theme==='auto'?'day':theme==='day'?'night':theme==='night'?'black':'auto';save('theme',theme);setAppearance(new Date());update();}else if(e.target.id==='format'){format=format==='12'?'24':'12';save('clock-format-v2',format);lastTime='';setAppearance(new Date());update();}else if(e.target.id==='sound')toggleNoise();else if(e.target.id==='train')toggleTrain();else if(e.target.id==='full')full();if(e.target===colorSelect){clearTimeout(hiddenTimer);}else show();requestWake();});
 document.getElementById('clock').addEventListener('click',function(){show();requestWake();});
 document.getElementById('clock').addEventListener('touchstart',function(e){touchX=e.changedTouches[0].clientX;touchY=e.changedTouches[0].clientY;},false);
 document.getElementById('clock').addEventListener('touchend',function(e){var dx=e.changedTouches[0].clientX-touchX,dy=e.changedTouches[0].clientY-touchY;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){var fs=['classic','station','flip','mechanical'];switchFace(fs[(fs.indexOf(face)+(dx<0?1:3))%4]);show();}requestWake();},false);
