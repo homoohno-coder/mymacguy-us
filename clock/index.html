@@ -328,6 +328,13 @@ body[data-digit-style="modern"] .card{font-family:-apple-system,BlinkMacSystemFo
 body[data-digit-style="modern"] .colon,body[data-digit-style="modern"] .mech-colon{font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;font-weight:400}
 body .date .weekday{font-weight:500;letter-spacing:-.015em}
 body .date .full-date{font-weight:400;letter-spacing:0}
+
+/* Compact month/day integrated into the lower-right of the physical clock. */
+.mechanical .date{display:none}
+.mech-date{position:absolute;right:6%;bottom:13%;z-index:9;color:#f3f4f4;text-shadow:0 2px 4px rgba(0,0,0,.9);font:500 3.4vw/1 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;letter-spacing:.035em;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
+.mechanical.night .mech-date{color:#888}
+body.mechanical[data-clock-color]:not([data-clock-color="auto"]) .mech-date{color:var(--clock-light)}
+@media(orientation:landscape){.mech-date{font-size:3.7vh}}
 </style>
 </head>
 <body class="classic">
@@ -335,7 +342,7 @@ body .date .full-date{font-weight:400;letter-spacing:0}
 <main id="clock" aria-label="Clock">
 <div class="dial-wrap" id="dialWrap"><canvas id="dial" aria-label="Analog clock"></canvas></div>
 <div class="flip-clock" id="flipClock" aria-label="Split flap clock"><div class="flaps" id="flaps"></div><div class="subtime" id="subtime"></div></div>
-<div class="mechanical-clock" id="mechanicalClock" aria-label="Mechanical flip clock"><div class="mech-enclosure"><div class="mech-base-shadow" aria-hidden="true"></div><div class="mech-foot left" aria-hidden="true"></div><div class="mech-foot right" aria-hidden="true"></div><div class="mech-frame" id="mechFrame"></div><div class="mech-side left" aria-hidden="true"></div><div class="mech-side right" aria-hidden="true"></div></div><div class="mech-subtime" id="mechSubtime"></div></div>
+<div class="mechanical-clock" id="mechanicalClock" aria-label="Mechanical flip clock"><div class="mech-enclosure"><div class="mech-base-shadow" aria-hidden="true"></div><div class="mech-foot left" aria-hidden="true"></div><div class="mech-foot right" aria-hidden="true"></div><div class="mech-frame" id="mechFrame"><div class="mech-date" id="mechDate" aria-label="Date"></div></div><div class="mech-side left" aria-hidden="true"></div><div class="mech-side right" aria-hidden="true"></div></div><div class="mech-subtime" id="mechSubtime"></div></div>
 <div class="date"><div class="weekday" id="weekday"></div><div class="full-date" id="fullDate"></div></div>
 </main>
 <nav class="controls" id="controls" aria-label="Clock settings">
@@ -411,7 +418,7 @@ var lastModernSize='';
 function fitModern(){var key=window.innerWidth+'x'+window.innerHeight+'|'+digitStyle;if(key===lastModernSize)return;var sec=document.getElementById('mechSeconds');if(!sec||!sec.secondCards||!mechCards[0].el.offsetHeight)return;lastModernSize=key;var all=mechCards.concat(sec.secondCards);for(var i=0;i<all.length;i++){var e=all[i].el;e.style.fontSize=Math.min(e.offsetHeight*.96,e.offsetWidth*(i<2?.65:1.2))+'px';}}
 function updateMechanical(d){fitModern();var h=d.getHours(),display=format==='12'?(h%12||12):h,hour=pad(display),minute=pad(d.getMinutes());mechPair(mechCards[0],hour,lastTime!=='');mechPair(mechCards[1],minute,lastTime!=='');lastTime=hour+minute;var sec=d.getSeconds(),small=(format==='12'?(h>=12?'PM':'AM'):''),sub=document.getElementById('mechSubtime');if(sub.textContent!==small)sub.textContent=small;stackSeconds(document.getElementById('mechSeconds'),sec,'mech-colon');document.getElementById('mechColon').className='mech-colon'+(sec%2?' dim':'');document.getElementById('mechSecondsColon').className='mech-colon seconds-separator'+(sec%2?' dim':'');document.getElementById('mechanicalClock').setAttribute('aria-label',hour+':'+minute+(format==='12'?(h>=12?' PM':' AM'):''));}
 
-function update(){var d=new Date(),k=d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate(),night=isNight(d);if(root.className!==clockClass(d))setAppearance(d);if(k!==lastDate){document.getElementById('weekday').textContent=days[d.getDay()];document.getElementById('fullDate').textContent=months[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear();lastDate=k;}if(face==='flip')updateFlip(d);else if(face==='mechanical')updateMechanical(d);else {resize();draw(d);}}
+function update(){var d=new Date(),k=d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate(),night=isNight(d);if(root.className!==clockClass(d))setAppearance(d);if(k!==lastDate){document.getElementById('weekday').textContent=days[d.getDay()];document.getElementById('fullDate').textContent=months[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear();var md=document.getElementById('mechDate');md.textContent=pad(d.getMonth()+1)+'/'+pad(d.getDate());md.setAttribute('aria-label',days[d.getDay()]+', '+months[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear());lastDate=k;}if(face==='flip')updateFlip(d);else if(face==='mechanical')updateMechanical(d);else {resize();draw(d);}}
 function switchFace(f){face=f;lastTime='';save('face',f);setAppearance(new Date());resize();update();paintScene();}
 function inFullscreen(){return !!(document.fullscreenElement||document.webkitFullscreenElement||document.webkitCurrentFullScreenElement);}
 function syncFull(hidden){document.getElementById('full').textContent=inFullscreen()?'Exit full screen':'Full screen';}
