@@ -123,6 +123,30 @@ body.mechanical:not(.night){background:#304a59}
 .night .mech-base-shadow{display:none}
 @media (orientation:portrait){.mech-enclosure{border-radius:5vw}.mech-enclosure .mech-frame{padding:6% 5.3%}}
 
+
+/* Landscape layout fits the entire physical clock and date inside the iPad viewport. */
+body.mechanical:not(.night){background:#253b49 url("lake-sunrise.png") center center / cover no-repeat}
+body.mechanical:not(.night) .date,body.mechanical:not(.night) .mech-subtime{color:#f3f5f6;text-shadow:0 2px 9px #0c202f,0 1px 2px #07121a}
+@media (orientation:landscape){
+ .mechanical main{-webkit-flex-direction:column;flex-direction:column;-webkit-justify-content:center;justify-content:center;padding:3vh 2vw;gap:0}
+ .mechanical .mechanical-clock{width:94vw;max-width:145vh;-webkit-flex-shrink:0;flex-shrink:0}
+ .mechanical .mech-enclosure{padding:.8% 1% 2.4%;border-radius:4vh}
+ .mechanical .mech-enclosure .mech-frame{height:53vh;max-height:53vh;padding:4.5vh 5.1%;border-radius:3vh}
+ .mechanical .mech-subtime{margin-top:2vh;font-size:2.5vh;line-height:1.2}
+ .mechanical .date{margin-top:1.7vh;min-width:0;max-width:96vw;white-space:normal;text-align:center;padding:0}
+ .mechanical .weekday{font-size:5.3vh;line-height:1.1}
+ .mechanical .full-date{font-size:3.4vh;line-height:1.1;margin-top:.9vh}
+ .flip main{padding:3vh 2vw}
+ .flip .flip-clock{max-width:148vh}
+ .flip .card{width:19vw;max-width:31vh;height:25vw;max-height:42vh;font-size:22vw;font-size:min(22vw,36vh)}
+ .flip .date{margin-top:2vh}
+}
+@media (orientation:landscape) and (max-height:500px){
+ .mechanical .mech-enclosure .mech-frame{height:48vh;max-height:48vh;padding:4vh 5.1%}
+ .mechanical .mech-subtime{margin-top:1.5vh}
+ .mechanical .weekday{font-size:5.5vh}.mechanical .full-date{font-size:3.8vh}
+}
+
 </style>
 </head>
 <body class="classic">
@@ -192,39 +216,31 @@ function show(){controls.className='controls';hint.className='hint';clearTimeout
 function requestWake(){if(navigator.wakeLock&&navigator.wakeLock.request&&document.visibilityState==='visible'&&(!wake||wake.released)){navigator.wakeLock.request('screen').then(function(w){wake=w;}).catch(function(){});}}
 function full(){var el=document.documentElement,fn=el.requestFullscreen||el.webkitRequestFullscreen||el.webkitRequestFullScreen;if(document.fullscreenElement||document.webkitFullscreenElement){var exit=document.exitFullscreen||document.webkitExitFullscreen;if(exit)exit.call(document);}else if(fn){try{var r=fn.call(el);if(r&&r.catch)r.catch(function(){});}catch(e){}}else{hint.textContent='Safari: Share → Add to Home Screen · Auto-Lock → Never';show();}requestWake();}
 
-/* Animated mountain-lake backdrop, drawn locally and only during daylight. */
-var scenery=document.getElementById('scenery'),sc=scenery.getContext('2d'),sceneW=0,sceneH=0,lastFrame=0,sceneStart=Date.now(),reducedMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-function resizeScene(){var w=window.innerWidth,h=window.innerHeight,r=Math.min(window.devicePixelRatio||1,1.35);if(w===sceneW&&h===sceneH)return;sceneW=w;sceneH=h;scenery.width=Math.round(w*r);scenery.height=Math.round(h*r);sc.setTransform(scenery.width,0,0,scenery.height,0,0);}
-function region(points,color){sc.beginPath();sc.moveTo(points[0][0],points[0][1]);for(var i=1;i<points.length;i++)sc.lineTo(points[i][0],points[i][1]);sc.closePath();sc.fillStyle=color;sc.fill();}
+
+/* Full-resolution photographic scene with localized moving water reflections. */
+var scenery=document.getElementById('scenery'),sc=scenery.getContext('2d'),sceneW=0,sceneH=0,sceneStart=Date.now(),photo=new Image(),photoReady=false,reducedMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+photo.onload=function(){photoReady=true;paintScene();};photo.src='lake-sunrise.png';
+function resizeScene(){var w=window.innerWidth,h=window.innerHeight,r=Math.min(window.devicePixelRatio||1,1.15);if(w===sceneW&&h===sceneH)return;sceneW=w;sceneH=h;scenery.width=Math.round(w*r);scenery.height=Math.round(h*r);}
 function paintScene(){
- if(face!=='mechanical'||isNight(new Date())||document.hidden)return;
- resizeScene();var t=reducedMotion?0:(Date.now()-sceneStart)/1000;
- var sky=sc.createLinearGradient(0,0,0,.72);sky.addColorStop(0,'#203442');sky.addColorStop(.55,'#77929d');sky.addColorStop(1,'#bbc3bb');sc.fillStyle=sky;sc.fillRect(0,0,1,1);
- var sx=.53,sy=.18+Math.sin(t*.055)*.007,rv=.153;
- var glow=sc.createRadialGradient(sx,sy,.012,sx,sy,rv);glow.addColorStop(0,'rgba(253,235,178,.70)');glow.addColorStop(.34,'rgba(244,208,159,.27)');glow.addColorStop(1,'rgba(238,200,162,0)');sc.fillStyle=glow;sc.fillRect(0,0,1,.6);
- // Draw a geometrically round sun even on a wide tablet.
- sc.save();sc.translate(sx,sy);sc.scale(1,sceneW/sceneH);sc.beginPath();sc.arc(0,0,.038,0,Math.PI*2);sc.fillStyle='#ead5aa';sc.fill();sc.restore();
- // Atmospheric ridgelines, lit softly from the valley.
- region([[0,.47],[0,.27],[.09,.19],[.15,.23],[.22,.12],[.34,.30],[.43,.21],[.54,.45],[.61,.32],[.75,.12],[.91,.29],[1,.22],[1,.59],[0,.59]],'#81929a');
- region([[0,.55],[0,.31],[.12,.21],[.30,.045],[.40,.19],[.47,.30],[.53,.25],[.58,.39],[.68,.23],[.78,.085],[.88,.23],[1,.41],[1,.59],[0,.59]],'#4e6572');
- region([[.22,.155],[.30,.045],[.40,.19],[.34,.13],[.30,.115],[.27,.16]],'#a7b3b3');
- region([[.71,.178],[.78,.085],[.88,.23],[.81,.17],[.775,.15],[.75,.18]],'#a8b5b7');
- region([[0,.61],[0,.44],[.14,.32],[.25,.43],[.35,.36],[.43,.47],[.55,.53],[.67,.41],[.74,.47],[.89,.34],[1,.43],[1,.65],[0,.65]],'#304b58');
- var water=sc.createLinearGradient(0,.56,0,1);water.addColorStop(0,'#607c86');water.addColorStop(.35,'#345b6b');water.addColorStop(1,'#142f40');sc.fillStyle=water;sc.fillRect(0,.56,1,.44);
- // Quiet golden ripples below the sun.
- for(var i=0;i<31;i++){var y=.575+i*.0129;var a=.019+i*.0023;var wobble=Math.sin(t*.9+i*1.88)*.011;sc.strokeStyle='rgba(231,203,160,'+(.12-.0025*i)+')';sc.lineWidth=.0015;sc.beginPath();sc.moveTo(sx-a+wobble,y);sc.lineTo(sx+a+wobble,y);sc.stroke();}
- // Water surface waves move in opposite layers at different speeds.
- for(var row=0;row<16;row++){var wy=.60+row*.025,amp=.0018+row*.00053;sc.beginPath();for(var x=-.02;x<=1.03;x+=.014){var dy=Math.sin(x*(36+row*1.35)+t*(row%2===0?1.1:-.72)+row*1.27)*amp+Math.sin(x*19-t*.40)*amp*.45;if(x<0)sc.moveTo(x,wy+dy);else sc.lineTo(x,wy+dy);}sc.strokeStyle=row%3===0?'rgba(190,215,222,.20)':'rgba(148,187,197,.10)';sc.lineWidth=.0012+row*.00005;sc.stroke();}
- // A distant sailboat travels gently and rocks in the foreground.
- var bx=.77+Math.sin(t*.065)*.13,by=.91+Math.sin(t*1.2)*.005;
- sc.save();sc.translate(bx,by);sc.scale(.077,.077*sceneW/sceneH);sc.rotate(Math.sin(t*1.1)*.029);
- region([[-.58,.04],[.62,.04],[.39,.16],[-.32,.16]],'#0c2130');
- region([[.04,-.72],[.04,-.03],[-.47,-.03]],'#dacbc1');
- region([[.10,-.62],[.48,-.03],[.10,-.03]],'#b3c6ce');
- sc.strokeStyle='#223341';sc.lineWidth=.022;sc.beginPath();sc.moveTo(.05,-.78);sc.lineTo(.05,.05);sc.stroke();sc.restore();
- sc.strokeStyle='rgba(205,223,223,.28)';sc.lineWidth=.001;for(var n=0;n<3;n++){sc.beginPath();sc.moveTo(bx-.051-n*.009,by+.012+n*.007);sc.quadraticCurveTo(bx,by+.015+n*.008,bx+.055+n*.009,by+.012+n*.007);sc.stroke();}
+ if(face!=='mechanical'||isNight(new Date())||document.hidden||!photoReady)return;
+ resizeScene();var time=reducedMotion?0:(Date.now()-sceneStart)/1000,W=scenery.width,H=scenery.height,iw=photo.naturalWidth||photo.width,ih=photo.naturalHeight||photo.height;
+ if(!W||!H||!iw||!ih)return;
+ // Small slow cinematic camera movement; the original picture remains intact.
+ var scale=Math.max(W/iw,H/ih)*(1.028+(reducedMotion?0:.008*(1+Math.sin(time*.035)))),
+ dw=iw*scale,dh=ih*scale,dx=(W-dw)/2+(reducedMotion?0:Math.sin(time*.035)*W*.006),dy=(H-dh)/2;
+ sc.drawImage(photo,dx,dy,dw,dh);
+ if(reducedMotion)return;
+ // Distort only the actual photographed lake, below the mountains and boat's hull.
+ // Thin overlapping raster strips preserve real photographic light and texture.
+ var first=Math.floor(ih*.655),step=Math.max(5,Math.round(ih/135));
+ for(var sy=first;sy<ih;sy+=step){
+  var progress=(sy-first)/(ih-first),sh=Math.min(step+1,ih-sy),dstY=dy+sy*scale;
+  var wave=(Math.sin(sy*.11-time*2.1)+.45*Math.sin(sy*.047+time*1.3))*progress*W*.0024;
+  sc.drawImage(photo,0,sy,iw,sh,dx+wave,dstY,dw,sh*scale+.65);
+ }
 }
-setInterval(paintScene, reducedMotion?1000:55);
+setInterval(paintScene,reducedMotion?1000:75);
+
 /* Local, opt-in ambient sound. No audio starts without a tap. */
 var audio=null,noiseNode=null,ambientGain=null,masterGain=null,trainGain=null,trainTimer=null,noiseMode='off',trainOn=false,volume=document.getElementById('volume');
 volume.value=get('sound-volume','25');
