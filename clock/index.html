@@ -335,6 +335,9 @@ body .date .full-date{font-weight:400;letter-spacing:0}
 .mechanical.night .mech-date{color:#888}
 body.mechanical[data-clock-color]:not([data-clock-color="auto"]) .mech-date{color:var(--clock-light)}
 @media(orientation:landscape){.mech-date{font-size:3.7vh}}
+
+/* The full-height text lives inside the digit shape, not the generic 200% flap span. */
+.mechanical .mech-pair .digit-shape .mech-type{position:absolute;left:0;top:0;right:auto;bottom:auto;width:100%;height:100%;margin:0;padding:0;line-height:1;text-align:center;overflow:visible}
 </style>
 </head>
 <body class="classic">
@@ -405,7 +408,7 @@ var sevenSegments=['abcdef','bc','abdeg','abcdg','bcfg','acdfg','acdefg','abc','
 function mechHalf(cls,count){
  var el=document.createElement('div');el.className='half '+cls;
  var inner=document.createElement('div');inner.className='half-inner';el.appendChild(inner);
- var shapes=[],labels=[];for(var i=0;i<(count||2);i++){var digit=document.createElement('div');digit.className='digit-shape';var segs=[];for(var j=0;j<7;j++){var seg=document.createElement('div');seg.className='segment '+String.fromCharCode(97+j);digit.appendChild(seg);segs.push(seg);}var type=document.createElement('span');type.className='mech-type';digit.appendChild(type);labels.push(type);inner.appendChild(digit);shapes.push(segs);}
+ var shapes=[],labels=[];for(var i=0;i<(count||2);i++){var digit=document.createElement('div');digit.className='digit-shape';var segs=[];for(var j=0;j<7;j++){var seg=document.createElement('div');seg.className='segment '+String.fromCharCode(97+j);digit.appendChild(seg);segs.push(seg);}var type=document.createElement('div');type.className='mech-type';digit.appendChild(type);labels.push(type);inner.appendChild(digit);shapes.push(segs);}
  return {el:el,shapes:shapes,labels:labels};
 }
 function renderPair(half,value){for(var i=0;i<half.shapes.length;i++){var char=value.charAt(i);if(half.labels[i].textContent!==char)half.labels[i].textContent=char;var active=sevenSegments[Number(char)]||'';for(var j=0;j<7;j++){var n=String.fromCharCode(97+j);half.shapes[i][j].className='segment '+n+(active.indexOf(n)>=0?' on':'');}}}
