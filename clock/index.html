@@ -241,6 +241,20 @@ body.mechanical[data-clock-color]:not([data-clock-color="auto"]) .date .full-dat
 .mechanical .mech-pair.changing .flipping-bottom{background:linear-gradient(180deg,rgba(13,17,21,.38),rgba(13,17,21,.04));border-top:1px solid rgba(210,220,228,.35)}
 .mechanical.night .mech-pair.changing .flipping-top,.mechanical.night .mech-pair.changing .flipping-bottom{background:rgba(0,0,0,.28);border-color:rgba(128,128,128,.2)}
 @media(prefers-reduced-motion:reduce){.card.changing .flipping-top,.card.changing .flipping-bottom,.mech-pair.changing .flipping-top,.mech-pair.changing .flipping-bottom{display:none}}
+
+/* Stacked seconds become the two positions of the former colon. */
+.mechanical .mech-colon,.flip .colon{
+ display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;-webkit-justify-content:center;justify-content:center;-webkit-align-items:center;align-items:center;
+ font-size:3.7vw;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums;opacity:1;transform:none;-webkit-transform:none;
+}
+.mechanical .mech-colon span,.flip .colon span{display:block;text-align:center;width:100%;height:1.1em}
+.mechanical .mech-colon span+span,.flip .colon span+span{margin-top:.22em}
+.flip .colon{width:5vw;max-width:60px;flex-shrink:0;-webkit-flex-shrink:0;margin:0 .2vw}
+.mechanical .mech-colon.dim,.flip .colon.dim{opacity:.67}
+@media(orientation:landscape){.mechanical .mech-colon,.flip .colon{font-size:4.5vh}}
+@media(prefers-reduced-motion:reduce){.mechanical .mech-colon.dim,.flip .colon.dim{opacity:1}}
+.mech-subtime:empty,.subtime:empty{display:none}
+#exitFull{display:none!important}
 </style>
 </head>
 <body class="classic">
@@ -254,7 +268,6 @@ body.mechanical[data-clock-color]:not([data-clock-color="auto"]) .date .full-dat
 <nav class="controls" id="controls" aria-label="Clock settings">
 <button data-face="classic" class="active">Classic</button><button data-face="station">Railway</button><button data-face="flip">Flip</button><button data-face="mechanical">Mechanical</button><span class="sep"></span><button id="theme">Auto</button><button id="format">24h</button><button id="sound">Noise: off</button><button id="train">Train: off</button><input id="volume" class="hidden" type="range" min="0" max="100" value="25" aria-label="Sound volume"><select id="clockColor" aria-label="Clock color"><option value="auto">Color: Auto</option><option value="silver">Silver</option><option value="amber">Amber</option><option value="blue">Ice blue</option><option value="mint">Mint</option><option value="rose">Rose</option></select><button id="full">Full screen</button>
 </nav>
-<button id="exitFull" aria-label="Exit full screen" title="Exit full screen">×</button>
 <div class="hint" id="hint">Tap to show controls · swipe to change clock</div>
 <script>
 (function(){
@@ -264,7 +277,7 @@ var days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'
 function get(k,f){try{return localStorage.getItem('deskclock-'+k)||f;}catch(e){return f;}}
 function save(k,v){try{localStorage.setItem('deskclock-'+k,v);}catch(e){}}
 face=get('face','mechanical');theme=get('theme','auto');format=get('clock-format-v2','24');if(['classic','station','flip','mechanical'].indexOf(face)<0)face='mechanical';var requestedFace=(location.search.match(/[?&]face=(classic|station|flip|mechanical)(?:&|$)/)||[])[1];if(requestedFace){face=requestedFace;save('face',face);}
-var colorSelect=document.getElementById('clockColor'),exitButton=document.getElementById('exitFull'),colorChoice=get('clock-color','auto'),palette={silver:['#4c5055','#ebedf0','#888d94'],amber:['#8c4e0c','#ffca81','#a17c49'],blue:['#285b8c','#a7d8ff','#6a91ae'],mint:['#246b5b','#a3efd9','#639b8b'],rose:['#963f55','#ffc1cc','#ad7886']};if(colorChoice!=='auto'&&!palette[colorChoice])colorChoice='auto';colorSelect.value=colorChoice;
+var colorSelect=document.getElementById('clockColor'),colorChoice=get('clock-color','auto'),palette={silver:['#4c5055','#ebedf0','#888d94'],amber:['#8c4e0c','#ffca81','#a17c49'],blue:['#285b8c','#a7d8ff','#6a91ae'],mint:['#246b5b','#a3efd9','#639b8b'],rose:['#963f55','#ffc1cc','#ad7886']};if(colorChoice!=='auto'&&!palette[colorChoice])colorChoice='auto';colorSelect.value=colorChoice;
 function colors(d){var p=palette[colorChoice];return p?(isNight(d)?[p[2],p[2]]:[p[0],p[1]]):null;}
 function syncColor(d){var p=colors(d);root.setAttribute('data-clock-color',colorChoice);if(p&&root.style.setProperty){root.style.setProperty('--clock-ink',p[0]);root.style.setProperty('--clock-light',p[1]);}}
 function pad(n){return n<10?'0'+n:String(n);}
@@ -290,9 +303,11 @@ function draw(d){
  circ(0,0,3.3,ink);circ(0,0,1.6,accent);ctx.restore();
 }
 function half(cls){var el=document.createElement('div');el.className='half '+cls;var span=document.createElement('span');el.appendChild(span);return {el:el,span:span};}
-function setupFlaps(){var flaps=document.getElementById('flaps');for(var i=0;i<4;i++){if(i===2){var c=document.createElement('div');c.className='colon';c.id='flipColon';c.setAttribute('aria-hidden','true');c.textContent=':';flaps.appendChild(c);}var card=document.createElement('div');card.className='card';var a=half('top'),b=half('bottom'),c1=half('top flipping-top'),c2=half('bottom flipping-bottom'),h=document.createElement('div');h.className='hinge';card.appendChild(a.el);card.appendChild(b.el);card.appendChild(c1.el);card.appendChild(c2.el);card.appendChild(h);flaps.appendChild(card);cards.push({el:card,top:a.span,bottom:b.span,old:c1.span,fresh:c2.span,value:'',timer:null});}}
+function initSeconds(el){for(var i=0;i<2;i++){var span=document.createElement('span');span.textContent='0';el.appendChild(span);}}
+function stackSeconds(el,sec,base){var s=pad(sec);if(el.children[0].textContent!==s.charAt(0))el.children[0].textContent=s.charAt(0);if(el.children[1].textContent!==s.charAt(1))el.children[1].textContent=s.charAt(1);var cls=base+(sec%2?' dim':'');if(el.className!==cls)el.className=cls;}
+function setupFlaps(){var flaps=document.getElementById('flaps');for(var i=0;i<4;i++){if(i===2){var c=document.createElement('div');c.className='colon';c.id='flipColon';c.setAttribute('aria-hidden','true');initSeconds(c);flaps.appendChild(c);}var card=document.createElement('div');card.className='card';var a=half('top'),b=half('bottom'),c1=half('top flipping-top'),c2=half('bottom flipping-bottom'),h=document.createElement('div');h.className='hinge';card.appendChild(a.el);card.appendChild(b.el);card.appendChild(c1.el);card.appendChild(c2.el);card.appendChild(h);flaps.appendChild(card);cards.push({el:card,top:a.span,bottom:b.span,old:c1.span,fresh:c2.span,value:'',timer:null});}}
 function digit(c,v,animate){animate=animate&&!reducedMotion;if(c.value===v)return;clearTimeout(c.timer);var old=c.value;c.el.className='card';c.top.textContent=v;c.bottom.textContent=animate&&old?old:v;c.old.textContent=old;c.fresh.textContent=v;c.value=v;if(animate&&old){void c.el.offsetWidth;c.el.className='card changing';c.timer=setTimeout(function(){c.bottom.textContent=v;c.el.className='card';},770);}else c.bottom.textContent=v;}
-function updateFlip(d){document.getElementById('flipColon').className='colon'+(d.getSeconds()%2?' dim':'');var h=d.getHours(),display=format==='12'?(h%12||12):h,str=pad(display)+pad(d.getMinutes());for(var i=0;i<4;i++)digit(cards[i],str.charAt(i),lastTime!=='');lastTime=str;document.getElementById('subtime').textContent=(format==='12'?(h>=12?'PM':'AM')+'  ·  ':'')+pad(d.getSeconds())+' SEC';document.getElementById('flipClock').setAttribute('aria-label',pad(display)+':'+pad(d.getMinutes())+(format==='12'?(h>=12?' PM':' AM'):''));}
+function updateFlip(d){stackSeconds(document.getElementById('flipColon'),d.getSeconds(),'colon');var h=d.getHours(),display=format==='12'?(h%12||12):h,str=pad(display)+pad(d.getMinutes());for(var i=0;i<4;i++)digit(cards[i],str.charAt(i),lastTime!=='');lastTime=str;document.getElementById('subtime').textContent=(format==='12'?(h>=12?'PM':'AM'):'');document.getElementById('flipClock').setAttribute('aria-label',pad(display)+':'+pad(d.getMinutes())+(format==='12'?(h>=12?' PM':' AM'):''));}
 
 var sevenSegments=['abcdef','bc','abdeg','abcdg','bcfg','acdfg','acdefg','abc','abcdefg','abcdfg'];
 function mechHalf(cls){
@@ -304,15 +319,15 @@ function mechHalf(cls){
 function renderPair(half,value){for(var i=0;i<2;i++){var active=sevenSegments[Number(value.charAt(i))]||'';for(var j=0;j<7;j++){var n=String.fromCharCode(97+j);half.shapes[i][j].className='segment '+n+(active.indexOf(n)>=0?' on':'');}}}
 function setupMechanical(){
  var frame=document.getElementById('mechFrame');
- for(var i=0;i<2;i++){if(i===1){var colon=document.createElement('div');colon.className='mech-colon';colon.id='mechColon';colon.setAttribute('aria-hidden','true');colon.textContent=':';frame.appendChild(colon);}var card=document.createElement('div');card.className='mech-pair';var a=mechHalf('top'),b=mechHalf('bottom'),c=mechHalf('top flipping-top'),d=mechHalf('bottom flipping-bottom');var hinge=document.createElement('div');hinge.className='hinge';card.appendChild(a.el);card.appendChild(b.el);card.appendChild(c.el);card.appendChild(d.el);card.appendChild(hinge);frame.appendChild(card);mechCards.push({el:card,top:a,bottom:b,old:c,fresh:d,value:'',timer:null});}
+ for(var i=0;i<2;i++){if(i===1){var colon=document.createElement('div');colon.className='mech-colon';colon.id='mechColon';colon.setAttribute('aria-hidden','true');initSeconds(colon);frame.appendChild(colon);}var card=document.createElement('div');card.className='mech-pair';var a=mechHalf('top'),b=mechHalf('bottom'),c=mechHalf('top flipping-top'),d=mechHalf('bottom flipping-bottom');var hinge=document.createElement('div');hinge.className='hinge';card.appendChild(a.el);card.appendChild(b.el);card.appendChild(c.el);card.appendChild(d.el);card.appendChild(hinge);frame.appendChild(card);mechCards.push({el:card,top:a,bottom:b,old:c,fresh:d,value:'',timer:null});}
 }
 function mechPair(c,value,animate){animate=animate&&!reducedMotion;if(c.value===value)return;clearTimeout(c.timer);var old=c.value;c.el.className='mech-pair';renderPair(c.top,value);renderPair(c.bottom,animate&&old?old:value);renderPair(c.old,old);renderPair(c.fresh,value);c.value=value;if(animate&&old){void c.el.offsetWidth;c.el.className='mech-pair changing';c.timer=setTimeout(function(){renderPair(c.bottom,value);c.el.className='mech-pair';},770);}else renderPair(c.bottom,value);}
-function updateMechanical(d){var h=d.getHours(),display=format==='12'?(h%12||12):h,hour=pad(display),minute=pad(d.getMinutes());mechPair(mechCards[0],hour,lastTime!=='');mechPair(mechCards[1],minute,lastTime!=='');lastTime=hour+minute;var sec=d.getSeconds(),small=(format==='12'?(h>=12?'PM':'AM')+'  ·  ':'')+pad(sec)+' SEC',sub=document.getElementById('mechSubtime');if(sub.textContent!==small)sub.textContent=small;document.getElementById('mechColon').className='mech-colon'+(sec%2?' dim':'');document.getElementById('mechanicalClock').setAttribute('aria-label',hour+':'+minute+(format==='12'?(h>=12?' PM':' AM'):''));}
+function updateMechanical(d){var h=d.getHours(),display=format==='12'?(h%12||12):h,hour=pad(display),minute=pad(d.getMinutes());mechPair(mechCards[0],hour,lastTime!=='');mechPair(mechCards[1],minute,lastTime!=='');lastTime=hour+minute;var sec=d.getSeconds(),small=(format==='12'?(h>=12?'PM':'AM'):''),sub=document.getElementById('mechSubtime');if(sub.textContent!==small)sub.textContent=small;stackSeconds(document.getElementById('mechColon'),sec,'mech-colon');document.getElementById('mechanicalClock').setAttribute('aria-label',hour+':'+minute+(format==='12'?(h>=12?' PM':' AM'):''));}
 
 function update(){var d=new Date(),k=d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate(),night=isNight(d);if(root.className!==clockClass(d))setAppearance(d);if(k!==lastDate){document.getElementById('weekday').textContent=days[d.getDay()];document.getElementById('fullDate').textContent=months[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear();lastDate=k;}if(face==='flip')updateFlip(d);else if(face==='mechanical')updateMechanical(d);else {resize();draw(d);}}
 function switchFace(f){face=f;lastTime='';save('face',f);setAppearance(new Date());resize();update();paintScene();}
 function inFullscreen(){return !!(document.fullscreenElement||document.webkitFullscreenElement||document.webkitCurrentFullScreenElement);}
-function syncFull(hidden){exitButton.className=(inFullscreen()?'available':'')+(hidden?' hidden':'');document.getElementById('full').textContent=inFullscreen()?'Exit full screen':'Full screen';}
+function syncFull(hidden){document.getElementById('full').textContent=inFullscreen()?'Exit full screen':'Full screen';}
 function hideMenu(){controls.className='controls hidden';hint.className='hint hidden';syncFull(true);}
 function show(){controls.className='controls';hint.className='hint';syncFull(false);clearTimeout(hiddenTimer);hiddenTimer=setTimeout(hideMenu,3500);}
 function requestWake(){if(navigator.wakeLock&&navigator.wakeLock.request&&document.visibilityState==='visible'&&(!wake||wake.released)){navigator.wakeLock.request('screen').then(function(w){wake=w;}).catch(function(){});}}
@@ -371,7 +386,6 @@ volume.addEventListener('input',function(){save('sound-volume',volume.value);if(
 colorSelect.addEventListener('focus',function(){clearTimeout(hiddenTimer);});
 colorSelect.addEventListener('blur',show);
 colorSelect.addEventListener('change',function(){colorChoice=colorSelect.value;save('clock-color',colorChoice);syncColor(new Date());update();colorSelect.blur();show();});
-exitButton.addEventListener('click',function(e){e.stopPropagation();full();show();});
 document.addEventListener('fullscreenchange',show);document.addEventListener('webkitfullscreenchange',show);
 setupFlaps();setupMechanical();setAppearance(new Date());resize();update();show();requestWake();
 controls.addEventListener('click',function(e){e.stopPropagation();var f=e.target.getAttribute('data-face');if(f)switchFace(f);else if(e.target.id==='theme'){theme=theme==='auto'?'day':theme==='day'?'night':theme==='night'?'black':'auto';save('theme',theme);setAppearance(new Date());update();}else if(e.target.id==='format'){format=format==='12'?'24':'12';save('clock-format-v2',format);lastTime='';setAppearance(new Date());update();}else if(e.target.id==='sound')toggleNoise();else if(e.target.id==='train')toggleTrain();else if(e.target.id==='full')full();if(e.target===colorSelect){clearTimeout(hiddenTimer);}else show();requestWake();});
