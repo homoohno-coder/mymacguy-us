@@ -177,6 +177,13 @@ body.mechanical.night:not(.black) .full-date{color:#888}
 @-webkit-keyframes hideBottom{from{visibility:hidden}to{visibility:hidden}}
 @keyframes hideBottom{from{visibility:hidden}to{visibility:hidden}}
 @media(prefers-reduced-motion:reduce){.mechanical .mech-pair.changing > .half:not(.flipping-top):not(.flipping-bottom){-webkit-animation:none;animation:none;visibility:visible}}
+
+/* CinemaScope: preserve a true wide photographic composition on landscape iPads. */
+@media (orientation:landscape){
+ body.mechanical:not(.night),body.mechanical.night{background:#000}
+ body.mechanical #scenery{width:100%;height:41.84vw;max-height:100%;top:50%;-webkit-transform:translateY(-50%);transform:translateY(-50%)}
+ body.mechanical:not(.night) .date,body.mechanical:not(.night) .mech-subtime{color:#f3f5f6}
+}
 </style>
 </head>
 <body class="classic">
@@ -260,11 +267,11 @@ function setScene(k){
  if(image&&image.complete&&image.naturalWidth){use();return;}
  image=new Image();sceneCache[k]=image;image.onload=use;image.onerror=function(){if(loadingScene===k)loadingScene='';};image.src=sceneAssets[k];
 }
-function resizeScene(){var w=window.innerWidth,h=window.innerHeight,r=Math.min(window.devicePixelRatio||1,1.15);if(w===sceneW&&h===sceneH)return;sceneW=w;sceneH=h;scenery.width=Math.round(w*r);scenery.height=Math.round(h*r);}
+function resizeScene(){var w=scenery.clientWidth||window.innerWidth,h=scenery.clientHeight||window.innerHeight,r=Math.min(window.devicePixelRatio||1,1.15);if(w===sceneW&&h===sceneH)return;sceneW=w;sceneH=h;scenery.width=Math.round(w*r);scenery.height=Math.round(h*r);}
 function renderPhoto(img,time,animate){
  var W=scenery.width,H=scenery.height,iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;
  if(!W||!H||!iw||!ih)return;
- var scale=Math.max(W/iw,H/ih)*(1.028+(reducedMotion?0:.008*(1+Math.sin(time*.035)))),dw=iw*scale,dh=ih*scale,dx=(W-dw)/2+(reducedMotion?0:Math.sin(time*.035)*W*.006),dy=(H-dh)/2;
+ var scale=Math.max(W/iw,H/ih)*(1.028+(reducedMotion?0:.008*(1+Math.sin(time*.035)))),dw=iw*scale,dh=ih*scale,dx=(W-dw)/2+(reducedMotion?0:Math.sin(time*.035)*W*.006),dy=(H-dh)*(W/H>1.9?.38:.5);
  sc.drawImage(img,dx,dy,dw,dh);
  if(!animate||reducedMotion)return;
  var first=Math.floor(ih*.655),step=Math.max(5,Math.round(ih/135));
