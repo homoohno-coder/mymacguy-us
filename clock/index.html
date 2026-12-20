@@ -184,6 +184,18 @@ body.mechanical.night:not(.black) .full-date{color:#888}
  body.mechanical #scenery{width:100%;height:41.84vw;max-height:100%;top:50%;-webkit-transform:translateY(-50%);transform:translateY(-50%)}
  body.mechanical:not(.night) .date,body.mechanical:not(.night) .mech-subtime{color:#f3f5f6}
 }
+
+/* Center analog watches independently of canvas dimensions and iPad rotation. */
+body.classic main,body.station main{width:100%;height:100%;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
+body.classic .dial-wrap,body.station .dial-wrap{position:relative;flex:none;-webkit-flex:none}
+body.classic #dial,body.station #dial{position:absolute;top:50%;left:50%;-webkit-transform:translate(-50%,-50%);transform:translate(-50%,-50%)}
+@media (orientation:landscape) and (min-aspect-ratio:6/5){
+ body.classic main,body.station main{padding:3vh 4vw;gap:3vw}
+ body.classic .dial-wrap,body.station .dial-wrap{width:57vw;height:57vw;max-width:86vh;max-height:86vh}
+ body.classic .date,body.station .date{width:31vw;min-width:0;max-width:31vw;flex:none;-webkit-flex:none;padding:0;text-align:left}
+ body.classic .weekday,body.station .weekday{font-size:6.5vh}
+ body.classic .full-date,body.station .full-date{font-size:4.1vh;line-height:1.2}
+}
 </style>
 </head>
 <body class="classic">
@@ -210,7 +222,7 @@ function pad(n){return n<10?'0'+n:String(n);}
 function isNight(d){return theme==='night'||theme==='black'||(theme==='auto'&&(d.getHours()<6||d.getHours()>=19));}
 function clockClass(d){return face+(isNight(d)?' night':'')+(theme==='black'?' black':'');}
 function setAppearance(d){var night=isNight(d);root.className=clockClass(d);document.querySelector('meta[name=theme-color]').setAttribute('content',night?'#000000':'#f3f0e9');document.getElementById('theme').textContent=theme==='auto'?'Auto':theme==='day'?'Day':theme==='night'?'Night':'Black';document.getElementById('format').textContent=format+'h';var bs=controls.querySelectorAll('[data-face]');for(var i=0;i<bs.length;i++)bs[i].className=bs[i].getAttribute('data-face')===face?'active':'';}
-function resize(){var r=wrap.getBoundingClientRect();if(!r.width||!r.height)return;var size=Math.min(r.width,r.height),ratio=Math.min(window.devicePixelRatio||1,2);dial.style.width=size+'px';dial.style.height=size+'px';W=H=Math.round(size*ratio);dial.width=W;dial.height=H;}
+var lastDialSize=0,lastDialRatio=0;function resize(){var r=wrap.getBoundingClientRect();if(!r.width||!r.height)return;var size=Math.min(r.width,r.height),ratio=Math.min(window.devicePixelRatio||1,2);if(size===lastDialSize&&ratio===lastDialRatio)return;lastDialSize=size;lastDialRatio=ratio;dial.style.width=size+'px';dial.style.height=size+'px';W=H=Math.round(size*ratio);dial.width=W;dial.height=H;}
 function line(x1,y1,x2,y2,width,color){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke();}
 function circ(x,y,r,c){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=c;ctx.fill();}
 function draw(d){
@@ -248,7 +260,7 @@ function setupMechanical(){
 function mechPair(c,value,animate){if(c.value===value)return;clearTimeout(c.timer);var old=c.value;c.el.className='mech-pair';renderPair(c.top,value);renderPair(c.bottom,animate&&old?old:value);renderPair(c.old,old);renderPair(c.fresh,value);c.value=value;if(animate&&old){void c.el.offsetWidth;c.el.className='mech-pair changing';c.timer=setTimeout(function(){renderPair(c.bottom,value);c.el.className='mech-pair';},470);}else renderPair(c.bottom,value);}
 function updateMechanical(d){var h=d.getHours(),display=format==='12'?(h%12||12):h,hour=pad(display),minute=pad(d.getMinutes());mechPair(mechCards[0],hour,lastTime!=='');mechPair(mechCards[1],minute,lastTime!=='');lastTime=hour+minute;document.getElementById('mechSubtime').textContent=format==='12'?(h>=12?'PM':'AM'):'';document.getElementById('mechanicalClock').setAttribute('aria-label',hour+':'+minute+(format==='12'?(h>=12?' PM':' AM'):''));}
 
-function update(){var d=new Date(),k=d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate(),night=isNight(d);if(root.className!==clockClass(d))setAppearance(d);if(k!==lastDate){document.getElementById('weekday').textContent=days[d.getDay()];document.getElementById('fullDate').textContent=months[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear();lastDate=k;}if(face==='flip')updateFlip(d);else if(face==='mechanical')updateMechanical(d);else draw(d);}
+function update(){var d=new Date(),k=d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate(),night=isNight(d);if(root.className!==clockClass(d))setAppearance(d);if(k!==lastDate){document.getElementById('weekday').textContent=days[d.getDay()];document.getElementById('fullDate').textContent=months[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear();lastDate=k;}if(face==='flip')updateFlip(d);else if(face==='mechanical')updateMechanical(d);else {resize();draw(d);}}
 function switchFace(f){face=f;lastTime='';save('face',f);setAppearance(new Date());resize();update();paintScene();}
 function show(){controls.className='controls';hint.className='hint';clearTimeout(hiddenTimer);hiddenTimer=setTimeout(function(){controls.className='controls hidden';hint.className='hint hidden';},5500);}
 function requestWake(){if(navigator.wakeLock&&navigator.wakeLock.request&&document.visibilityState==='visible'&&(!wake||wake.released)){navigator.wakeLock.request('screen').then(function(w){wake=w;}).catch(function(){});}}
