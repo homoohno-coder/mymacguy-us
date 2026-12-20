@@ -291,6 +291,9 @@ body .date .full-date{font-size:4vw;font-size:min(3.7vh,4vw);margin-left:.5em}
 body[data-clock-color]:not([data-clock-color="auto"]) .flip-seconds .card{color:var(--clock-light)}
 @media(orientation:landscape){.mechanical .mech-colon,.flip .colon{font-size:13vh}}
 @media(prefers-reduced-motion:reduce){.mechanical .mech-colon.dim,.flip .colon.dim{opacity:1}}
+
+/* Align the smaller seconds with the lower edge of the main numerals. */
+.mech-seconds,.flip-seconds{-webkit-align-self:flex-end;align-self:flex-end;-webkit-transform:translateY(-16.5%);transform:translateY(-16.5%)}
 </style>
 </head>
 <body class="classic">
